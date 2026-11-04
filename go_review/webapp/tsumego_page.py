@@ -6,7 +6,7 @@ The analysis itself lives in the sibling `tsumego` package at the repo root
 
   * locates and imports that package,
   * renders its dashboard into the shell as its own page, and
-  * exposes a bounded "refresh from 101weiqi" job.
+  * exposes an incremental "refresh from 101weiqi" job.
 
 The dashboard ships its own complete stylesheet, so it is served as a whole
 document and shown in the shell's iframe -- no CSS bleed in either direction.
@@ -22,6 +22,8 @@ from .paths import HERE
 
 REPO_ROOT = os.path.dirname(HERE)
 DEFAULT_REFRESH_LIMIT = 10   # small batches beat one long crawl -- see REFRESH_SCOPES
+REFRESH_YEAR = 2026
+REFRESH_TIMEZONE = datetime.timezone(datetime.timedelta(hours=8))  # Asia/Shanghai
 
 
 #: dependency order -- api before crawl/analyze, which report and the CLI use
@@ -97,9 +99,10 @@ BAR_JS = """
   }
   btn.onclick=function(){
     var sel=document.getElementById('tzScope');
-    var limit=sel?parseInt(sel.value,10):10;
+    var limit=sel&&sel.value==='all'?'all':(sel?parseInt(sel.value,10):10);
     btn.disabled=true;
-    stat.textContent='Fetching '+limit+' runs -- this takes a while, you can leave the page';
+    stat.textContent=(limit==='all'?'Fetching all uncached 2026 runs':'Fetching '+limit+' newest 2026 runs')
+      +' -- this takes a while, you can leave the page';
     log.textContent=''; log.classList.add('on');
     fetch('/api/tsumego_refresh',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({limit:limit})})
@@ -125,10 +128,11 @@ BAR_JS = """
 #: gaps between them keep hitting the fast path. Fetching is resumable and
 #: skips what is cached, so five batches of 10 cost less wall-clock than one
 #: batch of 50.
-REFRESH_SCOPES = [(5, "5 newest runs (~5 min)"),
-                  (10, "10 newest runs (~11 min)"),
-                  (25, "25 newest runs (~28 min)"),
-                  (50, "50 newest runs (~55 min)")]
+REFRESH_SCOPES = [(5, "5 newest 2026 runs (~5 min)"),
+                  (10, "10 newest 2026 runs (~11 min)"),
+                  (25, "25 newest 2026 runs (~28 min)"),
+                  (50, "50 newest 2026 runs (~55 min)"),
+                  ("all", "All 2026 runs (skip cached)")]
 
 
 def _bar_html(status, embed, can_refresh=True):
@@ -139,7 +143,7 @@ def _bar_html(status, embed, can_refresh=True):
             f"<option value='{n}'{' selected' if n == DEFAULT_REFRESH_LIMIT else ''}>"
             f"{lbl}</option>" for n, lbl in REFRESH_SCOPES)
         refresh = (
-            f"<select id='tzScope' title='Already-cached runs are skipped, so "
+            f"<select id='tzScope' title='Only 2026 runs are fetched. Already-cached runs are skipped, so "
             f"re-running continues where you left off'>{opts}</select>"
             "<button id='tzRefresh' title='Fetch runs you have not cached yet. "
             "The site throttles to roughly one request every 6 seconds, so this "
@@ -269,9 +273,7 @@ def _cookie_configured():
 
 
 def do_tsumego_refresh(job, body):
-    """Top up the local cache with the most recent runs. Bounded on purpose:
-    the shell's job slot is shared with KataGo analysis, and a full history is
-    thousands of requests against a small site."""
+    """Fetch only 2026 runs, newest-first, skipping saved runs."""
     mods, err = _import_tsumego()
     if not mods:
         raise RuntimeError(f"The tsumego package could not be imported ({err}).")
@@ -281,18 +283,24 @@ def do_tsumego_refresh(job, body):
         raise RuntimeError(f"The tsumego package could not be reloaded ({err}).")
     from tsumego.api import Client, NotLoggedIn
 
-    limit = int((body or {}).get("limit") or DEFAULT_REFRESH_LIMIT)
-    limit = max(1, min(limit, max(n for n, _ in REFRESH_SCOPES)))
+    scope = (body or {}).get("limit") or DEFAULT_REFRESH_LIMIT
+    limit = (None if scope == "all" else
+             max(1, min(int(scope), max(n for n, _ in REFRESH_SCOPES
+                                       if isinstance(n, int)))))
+    since = datetime.datetime(REFRESH_YEAR, 1, 1, tzinfo=REFRESH_TIMEZONE).timestamp()
+    until = datetime.datetime(REFRESH_YEAR + 1, 1, 1, tzinfo=REFRESH_TIMEZONE).timestamp()
     try:
         client = Client(log=print)
     except NotLoggedIn as e:
         raise RuntimeError(
             f"{e}\nSee tsumego/README.md -- copy a session cookie into "
             f"tsumego/config.json, then try again.")
-    print(f"Fetching up to {limit} recent runs (already-cached ones are "
+    scope_label = (f"all {REFRESH_YEAR} runs, newest first" if limit is None else
+                   f"up to {limit} recent {REFRESH_YEAR} runs")
+    print(f"Fetching {scope_label} (already-cached ones are "
           f"skipped). The site allows about one request every "
           f"{client.delay:.1f}s, so this is slow by necessity.\n")
-    mods["crawl"].crawl(client, limit=limit, log=print)
+    mods["crawl"].crawl(client, limit=limit, since=since, until=until, log=print)
     print("\nCache updated -- the page will reload.")
 
 

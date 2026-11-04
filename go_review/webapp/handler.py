@@ -23,6 +23,8 @@ from .summary_engine import (_md_to_html, build_review_summary, export_summaries
                              load_summary, load_summary_system, save_summary_system,
                              summary_history_html, summary_system_is_custom)
 from .backup import build_backup_zip, delete_report
+from .request_security import request_error
+from .openings import openings_page, opening_file, do_build_openings
 
 
 # ---------------------------------------------------------------------------
@@ -70,6 +72,10 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def do_GET(self):
+        error = request_error(self.headers, self.server.server_address)
+        if error:
+            self._json(403, {"error": error})
+            return
         u = urlparse(self.path)
         path = u.path
         if path == "/":
@@ -98,6 +104,16 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/tsumego":
             self._send(200, tsumego_page(embed=embed))
+            return
+        if path in ("/openings", "/openings/"):
+            self._send(200, openings_page(embed=embed))
+            return
+        if path.startswith("/openings/"):
+            result = opening_file(path[len('/openings/'):])
+            if result:
+                self._send(200, *result)
+            else:
+                self._send(404, "Opening artifact not found", "text/plain; charset=utf-8")
             return
         if path.startswith("/r/"):
             rel = path[len("/r/"):]
@@ -205,6 +221,10 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, "not found", "text/plain; charset=utf-8")
 
     def do_POST(self):
+        error = request_error(self.headers, self.server.server_address, mutation=True)
+        if error:
+            self._json(403, {"error": error})
+            return
         u = urlparse(self.path)
         path = u.path
         if path == "/api/analyze":
@@ -216,6 +236,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/import":
             body = self._read_json()
             jid, err = JOBS.start(lambda job: do_import(job, body))
+            self._json(200 if jid else 409,
+                       {"job": jid} if jid else {"error": err})
+            return
+        if path == "/api/openings_build":
+            jid, err = JOBS.start(do_build_openings)
             self._json(200 if jid else 409,
                        {"job": jid} if jid else {"error": err})
             return

@@ -354,7 +354,7 @@ def classify_blunder(game, m, board):
 
     if wr >= 0.25 and dens >= 4:
         name = "Middlegame misread (fight read wrong)"
-        tip = ("A close-quarters fight turned the game around. Before contact plays "
+        tip = ("A large win-rate drop near other stones suggests a possible fighting misread. Before contact plays "
                "and crosscuts, count the liberties of both groups and read the "
                "capturing race out to the end instead of playing on feel.")
     elif dist >= 6:
@@ -364,7 +364,7 @@ def classify_blunder(game, m, board):
                "bigger open area, or a weaker group that needs attention first?")
     elif phase == "opening":
         name = "Slow fuseki move"
-        tip = ("A slack or misdirected opening move. Take the open corners and big "
+        tip = ("This opening move lost points; check its direction and urgency. Take the open corners and big "
                "sides first, and do not play too close to your own thickness.")
     elif phase == "endgame":
         name = "Yose mistake"
@@ -372,11 +372,11 @@ def classify_blunder(game, m, board):
                "take your sente moves first, then the largest gote.")
     elif dist <= 2:
         name = "Shape / local technique"
-        tip = ("There was a better move right next door. Look for the shape point "
+        tip = ("The suggested move is nearby; check whether shape or local technique explains the loss. Look for the shape point "
                "that keeps you connected and leaves you the most liberties.")
     else:
         name = "Slow middlegame move (local loss)"
-        tip = ("Compare your move with KataGo's -- the gap is usually efficiency or "
+        tip = ("Compare your move with KataGo's -- consider efficiency or "
                "territory rather than one specific tesuji.")
 
     if pts >= PTS_BLUNDER and wr < 0.03:

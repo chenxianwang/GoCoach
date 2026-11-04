@@ -87,6 +87,61 @@ def test_parse_lz_candidate():
     assert abs(cands[1]["winrate"] - 0.0001) < 1e-9   # not 1.0!
 
 
+def test_comments_cannot_create_moves_or_headers():
+    # Escaped ']' keeps a literal move-shaped example inside a valid comment.
+    sgf = r"(;C[Fake SZ[9\] PB[Intruder\] ;B[aa\]]SZ[19]PB[Real];B[pd];W[dp])"
+    with tempfile.TemporaryDirectory() as tmp:
+        game = sgfparse.parse_sgf(_write(tmp, sgf))
+    assert game["board_size"] == 19
+    assert game["pb"] == "Real"
+    assert game["moves"] == [("B", "Q16"), ("W", "D4")]
+
+
+def test_moves_after_other_properties_and_escaped_player_names():
+    sgf = r"(;SZ [19]PB[Name\] with \\ slash]AB [dd] [pp];C[comment]B[pd];W[])"
+    with tempfile.TemporaryDirectory() as tmp:
+        game = sgfparse.parse_sgf(_write(tmp, sgf))
+    assert game["pb"] == "Name] with \\ slash"
+    assert game["setup"] == [("B", "D16"), ("B", "Q4")]
+    assert game["moves"] == [("B", "Q16"), ("W", "pass")]
+
+
+def test_import_analysis_stays_aligned_with_commented_moves():
+    lz = "move R16 visits 100 winrate 6000 prior 50 scoreMean 2 pv R16 D4"
+    sgf = r"(;SZ[19]C[Example ;B[aa\]]LZOP[" + lz + "];C[note]B[pd]LZ[" + lz + "];W[dp])"
+    with tempfile.TemporaryDirectory() as tmp:
+        game, before, after, _ = import_lizzie.extract_analysis(_write(tmp, sgf))
+    assert len(game["moves"]) == len(before) == len(after) == 2
+    assert before[0]["cands"][0]["move"] == "R16"
+    assert before[1]["cands"][0]["move"] == "R16"
+
+
+def test_import_missing_evaluation_is_not_zero_loss():
+    cand = {"move": "R16", "visits": 100, "winrate": 0.6, "score": 2, "pv": ["R16"]}
+    analysis = {"cands": [cand], "own": None}
+    empty = {"cands": [], "own": None}
+    with tempfile.TemporaryDirectory() as tmp:
+        game = sgfparse.parse_sgf(_write(tmp, "(;SZ[19];B[pd];W[dp])"))
+    game["user_color"] = "B"
+    summary = import_lizzie.build_summary(game, [analysis, empty], [empty, empty], None, {})
+    assert summary["n_user_moves"] == 0
+    assert summary["all_user_moves"] == []
+    assert len(summary["timeline"]) == 1
+
+
+def test_import_uses_actual_move_candidate_when_after_analysis_missing():
+    best = {"move": "R16", "visits": 100, "winrate": 0.6, "score": 2, "pv": ["R16"]}
+    actual = {"move": "Q16", "visits": 50, "winrate": 0.4, "score": -1, "pv": ["Q16"]}
+    empty = {"cands": [], "own": None}
+    with tempfile.TemporaryDirectory() as tmp:
+        game = sgfparse.parse_sgf(_write(tmp, "(;SZ[19];B[pd])"))
+    game["user_color"] = "B"
+    summary = import_lizzie.build_summary(
+        game, [{"cands": [best, actual], "own": None}], [empty], None, {})
+    assert summary["n_user_moves"] == 1
+    assert summary["all_user_moves"][0]["points_lost"] == 3
+
+
 def _run_all():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

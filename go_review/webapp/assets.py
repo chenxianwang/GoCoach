@@ -127,7 +127,7 @@ ANALYSIS_MODULE = r"""
     </div>
     <div class="row" id="ymlocalrow" style="display:none">
       <label>Local SGF folder (absolute path on this Mac)</label>
-      <input type="text" id="ym-localdir" placeholder="/Users/.../sgf_folder">
+      <input type="text" id="ym-localdir" placeholder="/path/to/sgf_folder">
     </div>
     <div class="two">
       <div class="row"><label>How many recent games to download</label>
@@ -462,6 +462,8 @@ SHELL_JS = r"""
     if(bt) bt.classList.toggle('on', key==='__terms__');
     var bz=document.getElementById('btn-tsumego');
     if(bz) bz.classList.toggle('on', key==='__tsumego__');
+    var bo=document.getElementById('btn-openings');
+    if(bo) bo.classList.toggle('on', key==='__openings__');
     var bp=document.getElementById('btn-prompt');
     if(bp) bp.classList.toggle('on', key==='__prompt__');
     document.querySelectorAll('.repitem').forEach(function(el){
@@ -471,6 +473,7 @@ SHELL_JS = r"""
   function openCompare(){ frame.src='/compare?embed=1'; setActive('__compare__'); }
   function openSummary(){ frame.src='/summary?embed=1'; setActive('__summary__'); }
   function openTerms(){ frame.src='/terms?embed=1'; setActive('__terms__'); }
+  function openOpenings(){ frame.src='/openings/?embed=1&t='+Date.now(); setActive('__openings__'); }
   function openTsumego(){ frame.src='/tsumego?embed=1&t='+Date.now();
     setActive('__tsumego__'); }
   function openPrompt(){ frame.src='/prompt?embed=1&t='+Date.now();
@@ -537,6 +540,7 @@ SHELL_JS = r"""
   var _bs=document.getElementById('btn-summary'); if(_bs) _bs.onclick=openSummary;
   var _bt=document.getElementById('btn-terms'); if(_bt) _bt.onclick=openTerms;
   var _bz=document.getElementById('btn-tsumego'); if(_bz) _bz.onclick=openTsumego;
+  var _bo=document.getElementById('btn-openings'); if(_bo) _bo.onclick=openOpenings;
   var _bp=document.getElementById('btn-prompt'); if(_bp) _bp.onclick=openPrompt;
   loadReports().then(function(reps){
     if(reps.length) openReport(reps[0].rel); else openAnalyze();

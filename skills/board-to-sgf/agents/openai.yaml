@@ -1,0 +1,4 @@
+interface:
+  display_name: "Board to SmartGo SGF"
+  short_description: "Convert Go board images into SmartGo SGF files"
+  default_prompt: "Use $board-to-sgf to convert this Go board image into a SmartGo-compatible SGF file."

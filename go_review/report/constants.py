@@ -61,22 +61,22 @@ NOTE_MAXIMS = ["Play the vital point, not the dead stones",
 # type id -> (label, css-class, is_problem, insight-or-None)
 
 TRAJ_TYPES = [
-    ("wire_win",   "Led throughout \u00b7 solid win", "t-win",   False, None),
-    ("comeback",   "Comeback win \u00b7 behind then ahead", "t-come",  False,
-     "Comeback wins: you have fighting spirit and yose resilience -- but they also "
-     "mean you are often behind in the opening or middlegame. Steadying the first "
-     "half of the game would cost you far less effort."),
-    ("seesaw_win", "Seesaw \u00b7 narrow win", "t-win",   False, None),
-    ("wire_loss",  "Behind throughout", "t-loss",  True,
-     "Behind throughout: you were already being suppressed in the opening or "
-     "middlegame -- direction of play and joseki choice are the priority."),
-    ("blew_lead",  "Lead thrown away", "t-bad",   True,
-     "Lead thrown away: you relax or back down once ahead -- when leading, play "
-     "safe, simplify, and do not overplay."),
-    ("collapse",   "Endgame collapse \u00b7 one step short", "t-crash", True,
-     "Endgame collapse: ahead all the way into the yose and still derailed -- work "
-     "on endgame order, simplification, and not chasing dead stones."),
-    ("narrow_loss", "Seesaw \u00b7 narrow loss", "t-loss",  True, None),
+    ("wire_win", "Led throughout · solid win", "t-win", False, None),
+    ("comeback", "Comeback win · behind then ahead", "t-come", False,
+     "The curve was behind for part of a game you won. Review the turning "
+     "positions to see which decisions helped recover the lead."),
+    ("seesaw_win", "Seesaw · narrow win", "t-win", False, None),
+    ("wire_loss", "Behind throughout", "t-loss", True,
+     "The curve was rarely ahead. Review the earliest large losses before "
+     "choosing an opening or middlegame training priority."),
+    ("blew_lead", "Lead thrown away", "t-bad", True,
+     "The curve shows an advantage before a loss. Inspect the turning moves "
+     "for reading errors, missed threats, or choices about simplification; "
+     "the curve alone cannot tell which caused the loss."),
+    ("collapse", "Endgame collapse · one step short", "t-crash", True,
+     "The curve was ahead late in a game you lost. Check whether the decisive "
+     "error was an endgame choice or an unresolved fight before selecting drills."),
+    ("narrow_loss", "Seesaw · narrow loss", "t-loss", True, None),
 ]
 
 

@@ -22,7 +22,7 @@ Amateurs can analyze a single game in KataGo, but rarely see their *long‑term*
 - **本地网页应用**：左侧栏列出全部报告（可删除、可折叠），右侧查看；支持「仅下载」「分析结果归入已有报告」「下载到指定文件夹」。
 - **丰富的报告**：概览卡片、随时间的变化趋势（每手损失 / 大错率 / 每局大错数）、失误集（含相同漏招聚类）、逐局回顾、终局形势（目数）估计。
 - **大错定义**：损失 ≥ 6 目 **或** 胜率下降 ≥ 15%。
-- **进步趋势**：对比最近 N 局与之前 N 局的「每手平均损失目数」，给出 进步 / 持平 / 退步。
+- **损失趋势**：对比最近 N 局与之前 N 局的「每手平均损失目数」，显示损失降低 / 接近 / 升高，并列出样本量和分析覆盖率；这不等同于棋力变化。
 - **语音复盘**：边翻大错集边讲，一次录音覆盖多个局面；用本机 whisper 转写（音频不出本机），可自选保存文件夹。
 - **AI 诊断小结**：把语音笔记 + 报告数据交给 DeepSeek，自动**从笔记中归纳**你的弱点主题并给出练习清单；历次小结全部留档，互不覆盖。系统提示词可在侧栏直接编辑。
 - **离线静态页**：自动生成 `index.html`，关掉程序也能浏览全部报告。
@@ -55,12 +55,14 @@ editable from the sidebar.
 
 ## 🚀 快速开始 · Quickstart
 
-**只想看看效果？** 直接打开 [`go_review/demo/review_report.html`](go_review/demo/review_report.html) —— 这是一份内置的示例报告（AlphaGo 对局），零配置即可浏览。
+**只想看看效果？** 直接打开 [`go_review/demo/review_report.html`](go_review/demo/review_report.html) —— 这是一份明确标注的合成示例报告（非真实棋局、非 KataGo 分析），零配置即可浏览。
+
+**Try it without setup:** open [`go_review/demo/review_report.html`](go_review/demo/review_report.html). Its eight synthetic records demonstrate filtering, practice boards, point-loss trends, and incomplete analysis coverage. No credentials or running server are required. Rebuild it with `python3 go_review/build_demo.py`.
 
 **完整使用：**
 
 1. 安装 Python 3（macOS 自带或从 python.org 安装）。
-2. 配置 ikatago（云 KataGo）凭据 —— 见下方「凭据」。
+2. 选择来源：导入 LizzieYZY 已分析 SGF 无需引擎凭据；若要下载并分析野狐棋局，先配置 ikatago（云 KataGo）—— 见下方「凭据」。
 3. 启动：
    - macOS：双击仓库根目录的 **`一目弈镜.command`**，浏览器会自动打开 `http://127.0.0.1:8765`；
    - 或命令行：`python3 go_review/web_app.py`
@@ -124,7 +126,9 @@ go_review/
   prompts/            AI 小结的提示词（含你自己保存的覆盖版本）
   config.example.json 配置模板（无密钥）
   demo/               内置示例报告（可直接打开）
-  tests/              解析核心的单元测试
+  tests/              解析、请求边界、报告生成、Python/JS 指标一致性测试
+  build_demo.py       生成无需凭据的合成示例
+  report/static/      离线嵌入的日期筛选 JavaScript 源文件
   CLAUDE.md           逐模块说明与踩坑记录
 一目弈镜.command       macOS 一键启动
 ```
@@ -155,12 +159,41 @@ Stop, log. Each has its own README.
 
 ```bash
 python3 go_review/tests/test_parsing.py     # 或：python3 -m pytest go_review/tests
-python3 -m pytest tsumego/tests             # 失误分类 + explain
+python3 -m pytest go_review/tests tsumego/tests  # parsing, API boundaries, reporting, tsumego
+node --check go_review/report/static/date_filter.js  # optional browser syntax check
 python3 workdesk/tests/test_stop.py         # 停止/信号的安全边界（脚本，直接运行）
 ```
 
 覆盖：胜率归一化、主线解析（忽略分支变化）、坐标转换、LZ 候选解析；做题失误的三类判定与
 逐手讲解；以及启动台「停止」绝不误伤启动器本身或其祖先进程。
+
+## Reading the metrics
+
+Point-loss trends describe evaluated moves in recent games versus earlier games.
+The report shows the number of games, evaluated moves, and analysis coverage.
+A change of at least 10% is labeled lower or higher measured loss; it is a
+**descriptive threshold**, not statistical evidence of a change in playing strength.
+Different opponents, positions, engine settings, and missing evaluations can all
+change the result. Passes and unevaluated moves are excluded from the averages.
+Older reports without stored moves show unknown coverage rather than assuming 100%.
+Re-import partially analyzed SGFs to apply the corrected missing-evaluation handling.
+
+Suggested mistake types use game phase, move distance, and nearby stones. Check
+these study hints against the full position. Win-rate trajectories do not establish
+mental habits or the cause of a loss. The built-in AI prompt asks for evidence and
+labels inferred causes as hypotheses; your saved custom prompt remains in effect.
+
+The local review server checks Host headers and rejects foreign-origin browser
+writes. Local command-line requests without Origin remain supported.
+
+Python and browser point-loss calculations have parity tests (Node is required
+only for that test, not to run the app). The date-filter JavaScript lives in
+`go_review/report/static/date_filter.js` and is embedded in generated HTML, so
+reports still work offline.
+
+After changing report code, rebuild saved reports with
+`python3 go_review/web_app.py --rebuild-reports`. Restart the local server to
+activate changes in `webapp/`.
 
 ## 🛠 技术 · Tech
 
@@ -173,3 +206,29 @@ MIT — see [LICENSE](LICENSE).
 ## 🙏 致谢 · Acknowledgements
 
 KataGo (lightvector)、LizzieYZF/LizzieYZY、野狐围棋。本项目与上述方均无官方关联。
+## Personal opening repertoire
+
+The **Opening repertoire** sidebar page combines every `yehu_3d`, `yehu_4d` and
+numbered round in the saved reviews and `My games/`. It creates separate Black
+and White foundations, recurring responses, and early-fight studies from the
+first 40 moves. It uses recorded KataGo point losses and principal variations;
+available analyzed SGFs supply longer lines and candidate visits. No engine call
+is needed.
+
+Build or refresh the offline study viewer:
+
+```sh
+python3 go_review/opening_repertoire.py
+```
+
+Open `go_review/opening_repertoire/index.html` for board playback and recall
+practice, or read `study_plan.md` in that folder. Individual positions are in
+`lines/*.sgf`; `black.sgf` and `white.sgf` are SGF collections. Personal outputs
+are gitignored. In the running app, use **Refresh from all rounds** after importing
+new analysis. Restart the server after installing the new sidebar/routes.
+
+Complete game exports are deduplicated; missing analysis stays visible in
+coverage. Foundation choices and corner groups use rotations/reflections.
+Corner matches do not account for every outside stone: inspect the full-board
+example before applying a continuation. The viewer explains its selection
+thresholds and the limits of the saved search data.

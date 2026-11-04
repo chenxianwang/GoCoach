@@ -2,7 +2,7 @@
 
 from .constants import PHASES, PHASE_COLOR, PHASE_LABEL, PTS_BLUNDER, WR_BLUNDER
 from .assets import TRENDS_JS
-from .data import date_label, game_metrics
+from .data import analysis_coverage, date_label, game_metrics
 from .charts import trend_chart
 
 
@@ -104,7 +104,8 @@ def _window_apl(games):
 
 def improvement_metric(chron):
     """Compare the most-recent block of games to the block before it on points
-    lost per move (lower = stronger). chron is oldest->newest. Returns a dict
+    lost per move. This is descriptive, not a test of playing strength.
+    chron is oldest->newest. Returns a dict
     or None when there are too few games / moves."""
     g = len(chron)
     if g < 6:
@@ -125,22 +126,28 @@ def improvement_metric(chron):
     else:
         verdict = "flat"
     return {"n": n, "recent": r, "earlier": e, "delta": delta,
-            "pct": pct, "verdict": verdict}
+            "pct": pct, "verdict": verdict,
+            "recent_moves": sum(len(x.get("all_user_moves", [])) for x in recent),
+            "earlier_moves": sum(len(x.get("all_user_moves", [])) for x in earlier),
+            "recent_coverage": analysis_coverage(recent),
+            "earlier_coverage": analysis_coverage(earlier)}
 
 
 def _improve_banner_html(chron):
     m = improvement_metric(chron)
     if not m:
         return ("<div class='improve imp-na' id='homeImprove'>"
-                "<div class='impl'>Improvement trend</div>"
-                "<div class='impv'>Too few games to judge yet</div>"
-                "<div class='impd'>Once you have 6 or more games, this compares the "
+                "<div class='impl'>Point-loss trend</div>"
+                "<div class='impv'>Comparison unavailable</div>"
+                "<div class='impd'>With at least 6 games, evaluated moves in both "
+                "windows, and a nonzero earlier average, this compares the "
                 "average points lost per move in your recent games against the "
-                "batch before them, and calls it improving / flat / slipping."
+                "games before them. It describes measured loss, not a change "
+                "in playing strength."
                 "</div></div>")
     cls = {"good": "imp-good", "bad": "imp-bad", "flat": "imp-flat"}[m["verdict"]]
-    title = {"good": "Improving", "bad": "Slipping",
-             "flat": "Roughly flat"}[m["verdict"]]
+    title = {"good": "Lower measured loss", "bad": "Higher measured loss",
+             "flat": "Similar measured loss"}[m["verdict"]]
     ar = {"good": "▼", "bad": "▲", "flat": "→"}[m["verdict"]]
     direction = "down" if m["delta"] < 0 else ("up" if m["delta"] > 0 else "flat")
     less_more = "losing" if m["delta"] < 0 else "losing an extra"
@@ -148,9 +155,16 @@ def _improve_banner_html(chron):
     desc = (f"Your last {m['n']} games lose <b>{m['recent']:.2f}</b> pts per move, "
             f"{direction} {pcttxt} from <b>{m['earlier']:.2f}</b> pts in the "
             f"{m['n']} games before them ({less_more} {abs(m['delta']):.2f} "
-            f"pts/move). The lower the loss per move, the steadier your play.")
+            f"pts/move). Based on {m['recent_moves']} evaluated moves recently "
+            f"and {m['earlier_moves']} earlier. Changes of at least 10% are labeled "
+            "lower or higher; this is a descriptive threshold. Different opponents, "
+            "positions, and analysis settings can change this measure. "
+            "It does not establish improvement or decline in playing strength.")
+    coverages = (m["recent_coverage"], m["earlier_coverage"])
+    if any(c["unknown_games"] or c["analyzed"] < c["expected"] for c in coverages):
+        desc += " Analysis coverage is incomplete or unknown in these windows."
     return (f"<div class='improve {cls}' id='homeImprove'>"
-            f"<div class='impl'>Improvement trend &middot; avg points lost per move</div>"
+            f"<div class='impl'>Point-loss trend &middot; avg points lost per move</div>"
             f"<div class='impv'><span class='ar'>{ar}</span>{title}"
             f"<span class='pct'>{pcttxt}</span></div>"
             f"<div class='impd'>{desc}</div></div>")

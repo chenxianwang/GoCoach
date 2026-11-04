@@ -5,7 +5,6 @@ Pure standard library. Extracts headers, setup stones, and the move list, and
 converts SGF coordinates to GTP coordinates.
 """
 
-import re
 import os
 
 
@@ -102,19 +101,54 @@ def main_line_text(text):
     return s
 
 
-def _find_prop(text, key):
-    """Return the first value of an SGF property, or None."""
-    m = re.search(re.escape(key) + r"\[(.*?)\]", text, re.DOTALL)
-    return m.group(1) if m else None
+def scan_nodes(text):
+    """Scan properties outside bracket values, preserving node boundaries.
 
-
-def _find_all_prop_values(text, key):
-    """Return all bracket values for a property that may repeat, e.g. AB[..][..]."""
-    # Match KEY followed by one or more [..] groups.
-    m = re.search(re.escape(key) + r"((?:\[[^\]]*\])+)", text)
-    if not m:
-        return []
-    return re.findall(r"\[([^\]]*)\]", m.group(1))
+    Call main_line_text first when variations must be excluded. Escaped
+    brackets/backslashes are decoded; escaped line breaks are continuations.
+    The importer shares this scanner so moves and analysis stay aligned.
+    """
+    nodes, cur = [], None
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == ';':
+            cur = []
+            nodes.append(cur)
+            i += 1
+            continue
+        if not ('A' <= text[i] <= 'Z') or cur is None:
+            i += 1
+            continue
+        start = i
+        while i < n and 'A' <= text[i] <= 'Z':
+            i += 1
+        ident = text[start:i]
+        vals = []
+        while i < n and text[i].isspace():
+            i += 1
+        while i < n and text[i] == '[':
+            i += 1
+            buf = []
+            while i < n and text[i] != ']':
+                if text[i] == '\\':
+                    i += 1
+                    if i < n and text[i] in '\r\n':
+                        first = text[i]
+                        i += 1
+                        if i < n and text[i] in '\r\n' and text[i] != first:
+                            i += 1
+                        continue
+                if i < n:
+                    buf.append(text[i])
+                    i += 1
+            vals.append(''.join(buf))
+            if i < n:
+                i += 1
+            while i < n and text[i].isspace():
+                i += 1
+        if vals:
+            cur.append((ident, vals))
+    return nodes
 
 
 def parse_sgf(path):
@@ -129,9 +163,16 @@ def parse_sgf(path):
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         text = f.read()
 
-    board_size = int(_find_prop(text, "SZ") or 19)
+    nodes = scan_nodes(main_line_text(text))
+    root = dict(nodes[0]) if nodes else {}
 
-    komi_raw = _find_prop(text, "KM")
+    def prop(key):
+        values = root.get(key, [])
+        return values[0] if values else None
+
+    board_size = int(prop("SZ") or 19)
+
+    komi_raw = prop("KM")
     try:
         komi = float(komi_raw) if komi_raw not in (None, "") else 7.5
     except ValueError:
@@ -141,26 +182,25 @@ def parse_sgf(path):
     if komi >= 40:
         komi = komi / 50.0
 
-    ha_raw = _find_prop(text, "HA")
+    ha_raw = prop("HA")
     try:
         handicap = int(ha_raw) if ha_raw not in (None, "") else 0
     except ValueError:
         handicap = 0
 
     setup = []
-    for c in _find_all_prop_values(text, "AB"):
+    for c in root.get("AB", []):
         setup.append(("B", sgf_coord_to_gtp(c, board_size)))
-    for c in _find_all_prop_values(text, "AW"):
+    for c in root.get("AW", []):
         setup.append(("W", sgf_coord_to_gtp(c, board_size)))
 
-    # Moves: each SGF node begins with ';', and a move is the property right
-    # after it, e.g. ';B[pd]'. Anchoring on ';' avoids matching root/markup
-    # properties (PB, WR, AB, TB, TW, LB, ...) and text inside comments.
+    # Moves may follow other properties in a node. Text inside values never
+    # creates nodes or properties, even when it contains literal ";B[..]".
     moves = []
-    for m in re.finditer(r";([BW])\[([^\]]*)\]", main_line_text(text)):
-        color = m.group(1)
-        coord = m.group(2)
-        moves.append((color, sgf_coord_to_gtp(coord, board_size)))
+    for node in nodes:
+        for color, values in node:
+            if color in ("B", "W"):
+                moves.append((color, sgf_coord_to_gtp(values[0], board_size)))
 
     return {
         "path": path,
@@ -168,12 +208,12 @@ def parse_sgf(path):
         "board_size": board_size,
         "komi": komi,
         "handicap": handicap,
-        "result": _find_prop(text, "RE") or "",
-        "date": _find_prop(text, "DT") or "",
-        "pb": _find_prop(text, "PB") or "",
-        "pw": _find_prop(text, "PW") or "",
-        "br": _find_prop(text, "BR") or "",
-        "wr": _find_prop(text, "WR") or "",
+        "result": prop("RE") or "",
+        "date": prop("DT") or "",
+        "pb": prop("PB") or "",
+        "pw": prop("PW") or "",
+        "br": prop("BR") or "",
+        "wr": prop("WR") or "",
         "setup": setup,
         "moves": moves,
     }

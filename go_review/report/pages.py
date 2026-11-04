@@ -1,13 +1,13 @@
 """Overview and Game-by-game page assembly."""
 
-import re
 import datetime
 
 from .constants import PTS_BLUNDER
 from .assets import GAMES_JS
-from .data import blunder_count, date_key, esc, parse_date
+from .data import analysis_coverage, blunder_count, coverage_text, esc, game_time, parse_date
 from .board import final_score_html, full_board_svg, score_svg
 from .charts import all_games_wr_section, metric_hist_svg, moves_hist_svg
+from .trends import _improve_banner_html
 
 
 def _home_page(agg, chron=None):
@@ -30,6 +30,9 @@ def _home_page(agg, chron=None):
         p.append(f"<div class='card'><div class='v'>{v}</div>"
                  f"<div class='l'>{l}</div></div>")
     p.append("</div>")
+    p.append("<p class='sub' id='homeCoverage'>" +
+             esc(coverage_text(agg["coverage"])) + "</p>")
+    p.append(_improve_banner_html(chron or []))
     p.append("<p class='sub'>Use the sidebar to open the other sections: "
              "the blunder set and the game-by-game review.</p>")
     return "".join(p)
@@ -60,13 +63,8 @@ def _moves_hist_section(agg, games=None):
 
 
 def _game_recency_key(g):
-    """Sort key for "newest first": the trailing chess-id in the SGF filename
-    (a globally increasing number on Fox) is the most reliable recency signal;
-    fall back to the parsed date when no id is present."""
-    fn = g.get("filename", "") or ""
-    nums = re.findall(r"\d{6,}", fn)
-    cid = int(nums[-1]) if nums else 0
-    return (date_key(g), cid)
+    """Compare Fox epoch IDs and Lizzie timestamps on the same time scale."""
+    return game_time(g)
 
 
 def _wr_record(g):
@@ -148,6 +146,7 @@ def _games_page(games):
                  f"{g.get('avg_points_lost')} (fuseki {pa.get('opening',0)}, "
                  f"middlegame {pa.get('middlegame',0)}, yose "
                  f"{pa.get('endgame',0)}) &middot; {blunder_count(g)} blunders</p>")
+        p.append("<p class='sub'>" + esc(coverage_text(analysis_coverage([g]))) + "</p>")
         p.append(score_svg(g))
         p.append(final_score_html(g, f"fs{gi}"))
         mistakes = g.get("biggest_mistakes", [])

@@ -164,7 +164,7 @@ def practice_section(games, hidden=None, cleared=False):
                    f"{esc(PHASE_LABEL.get(ph, ph))} "
                    f"<i data-cp='{ph}'>{phase_count[ph]}</i></button>")
     nav.append("</div>")
-    nav.append("<div class='navrow'><span class='navlbl'>Type</span>")
+    nav.append("<div class='navrow'><span class='navlbl'>Suggested type</span>")
     nav.append("<button class='navbtn on' data-fc='all'>All "
                f"<i data-cc='all'>{len(built)}</i></button>")
     for c in cats:
@@ -383,7 +383,7 @@ def practice_section(games, hidden=None, cleared=False):
             "<span style='color:#e02424'>&#9632; The red square</span> = the move you "
             "actually played; <b>the numbered stones</b> are KataGo's recommended "
             "variation (<span style='color:#1f9d55'>&#9679; number 1 = its move</span>). "
-            "Cover the markers first and try to read the sequence out yourself.</p>"
+            "Suggested types use move distance, nearby stones, and game phase. They are study hints; verify the cause in the full position. Cover the markers first and try to read the sequence out yourself.</p>"
             + VOICE_PANEL
             + "".join(nav)
             # The count line doubles as the home for the bulk actions: it sits

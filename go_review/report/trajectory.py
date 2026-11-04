@@ -23,7 +23,7 @@ def _user_wr_curve(g):
 def classify_trajectory(g):
     """Classify a game by the shape of the user's win-rate curve."""
     w = _user_wr_curve(g)
-    if len(w) < 6:
+    if len(w) < 6 or g.get("won") not in (True, False):
         return None
     won = bool(g.get("won"))
     n = len(w)
@@ -176,10 +176,9 @@ def trajectory_section(games):
         "<div class='cvnote'><b>Lead conversion</b> = of the games you entered this "
         "phase clearly winning (win rate &ge; 90%), the share you went on to win. "
         "<b>Comeback rate</b> = of the games you entered this phase clearly losing "
-        "(&le; 10%), the share you still turned around. Read them together: low "
-        "conversion plus a high comeback rate means you enjoy a brawl but cannot hold "
-        "an advantage -- raising your lead conversion is the shortest route to the "
-        "next rank.</div>"
+        "(&le; 10%), the share you still turned around. The counts show the sample "
+        "behind each rate. Curve shapes suggest positions to review; they do not "
+        "identify the cause of a loss or establish a change in rank.</div>"
         "</div>")
 
     return ("<h2>Game trajectory &middot; shape classification</h2>"

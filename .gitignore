@@ -27,8 +27,13 @@ go_review/output_*/
 go_review/yehu_*/
 go_review/new_report/
 go_review/index.html
+go_review/opening_repertoire/
 output_local_*_backup/
 site/
+/output/
+
+# Local match videos are reference media, not project source.
+/AlphaGo vs Human games/
 
 # ── engines & large binaries (download separately) ──────────────
 ikatago-*/

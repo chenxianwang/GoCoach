@@ -193,6 +193,38 @@ def game_metrics(g):
     return out
 
 
+def analysis_coverage(games):
+    """Counts of evaluated user moves and recorded user moves.
+
+    Old reports without a move list cannot supply a denominator. Keep their
+    analyzed moves separate rather than implying complete coverage.
+    """
+    analyzed = expected = unknown = unknown_moves = 0
+    for g in games:
+        count = len(g.get("all_user_moves", []))
+        color = g.get("user_color")
+        if not g.get("moves") or color not in ("B", "W"):
+            unknown += 1
+            unknown_moves += count
+            continue
+        analyzed += count
+        expected += sum(1 for c, move in g["moves"] if c == color and move.lower() != "pass")
+    return {"analyzed": analyzed, "expected": expected,
+            "unknown_games": unknown, "unknown_moves": unknown_moves}
+
+
+def coverage_text(coverage):
+    text = (f"Analysis coverage: {coverage['analyzed']} of "
+            f"{coverage['expected']} recorded user moves evaluated")
+    if coverage["expected"]:
+        text += f" ({coverage['analyzed'] / coverage['expected'] * 100:.0f}%)"
+    text += "."
+    if coverage["unknown_games"]:
+        text += (f" Coverage unknown for {coverage['unknown_games']} game(s) "
+                 f"with {coverage['unknown_moves']} evaluated moves.")
+    return text + " Passes and missing evaluations are excluded from averages."
+
+
 # ---- aggregate + recommendations -------------------------------------------
 
 def aggregate(games):
@@ -236,6 +268,7 @@ def aggregate(games):
         "trend_older": mean_apl(by_date[:half]),
         "trend_newer": mean_apl(by_date[half:]),
         "n_user_moves": len(all_moves),
+        "coverage": analysis_coverage(games),
         "avg_moves": (round(sum(len(g.get("moves", [])) for g in games)
                             / len(games)) if games else 0),
         "moves_counts": [len(g.get("moves", [])) for g in games],
@@ -268,8 +301,9 @@ def recommendations(agg):
     if agg["trend_newer"] and agg["trend_older"]:
         if agg["trend_newer"] < agg["trend_older"]:
             recs.append(
-                f"You are improving: recent games lose {agg['trend_newer']} pts per "
-                f"move versus {agg['trend_older']} pts earlier on.")
+                f"Recent games have lower measured point loss: {agg['trend_newer']} "
+                f"pts per move versus {agg['trend_older']} earlier. This alone does "
+                "not establish a change in playing strength.")
         elif agg["trend_newer"] > agg["trend_older"] * 1.1:
             recs.append(
                 f"Recent games ({agg['trend_newer']} pts/move) are slightly worse "

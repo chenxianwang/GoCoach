@@ -31,56 +31,8 @@ import sgfparse
 # ---------------------------------------------------------------------------
 # 1. SGF node scanner  (bracket/escape aware)
 # ---------------------------------------------------------------------------
-def _scan_nodes(text):
-    """Split SGF text into a list of nodes; each node is a list of
-    (property_ident, [values]).  Bracket- and backslash-escape aware."""
-    nodes = []
-    cur = None            # current node: list of (ident, [vals])
-    i, n = 0, len(text)
-    while i < n:
-        c = text[i]
-        if c == ';':
-            cur = []
-            nodes.append(cur)
-            i += 1
-            continue
-        if c in '()':
-            i += 1
-            continue
-        if c.isspace():
-            i += 1
-            continue
-        # property identifier: uppercase letters
-        m = re.match(r'[A-Za-z]+', text[i:])
-        if not m or cur is None:
-            i += 1
-            continue
-        ident = m.group(0)
-        i += len(ident)
-        vals = []
-        # one or more [value] groups
-        while i < n and text[i] == '[':
-            i += 1
-            start = i
-            buf = []
-            while i < n:
-                ch = text[i]
-                if ch == '\\':       # escape: take next char literally
-                    if i + 1 < n:
-                        buf.append(text[i + 1])
-                    i += 2
-                    continue
-                if ch == ']':
-                    break
-                buf.append(ch)
-                i += 1
-            vals.append(''.join(buf))
-            i += 1               # skip closing ']'
-            # skip whitespace between consecutive value groups
-            while i < n and text[i].isspace():
-                i += 1
-        cur.append((ident, vals))
-    return nodes
+# Keep the historical name for callers; parsing and import use one scanner.
+_scan_nodes = sgfparse.scan_nodes
 
 
 def _node_prop(node, ident):
@@ -252,7 +204,9 @@ def build_summary(game, before, after, after_last, cfg):
                     played_score = played['score']
                     played_wr = played['winrate']
                 else:
-                    played_score, played_wr = best['score'], best['winrate']
+                    # The actual move was not evaluated. Counting it as zero
+                    # loss would make partially analyzed games look stronger.
+                    continue
             points_lost = max(0.0, best['score'] - played_score)
             winrate_lost = max(0.0, best['winrate'] - played_wr)
             rec = {
@@ -434,7 +388,7 @@ def list_report_dirs(base=None):
     found = []
     for root, dirs, files in os.walk(base):
         # don't descend into hidden / vcs dirs
-        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d != "opening_repertoire"]
         has = ("review_report.html" in files or
                any(f.endswith(".json") and f not in ("index.json", "notes.json", "practice_hidden.json")
                    for f in files))

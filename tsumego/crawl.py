@@ -11,6 +11,7 @@ HTML each, and storing that would be gigabytes for no benefit.
 
 import os
 import json
+import datetime
 
 from . import api
 from .api import NotLoggedIn
@@ -19,6 +20,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 RUNS = os.path.join(DATA, "runs")
 DIAGRAMS = os.path.join(DATA, "diagrams")
+
+# Standing user preference: never download runs from before 2026, even via CLI.
+MIN_RUN_TIMESTAMP = datetime.datetime(
+    2026, 1, 1, tzinfo=datetime.timezone(datetime.timedelta(hours=8))).timestamp()
 
 # A run is a fixed-length set of questions; walking stops when a question comes
 # back unanswered or missing. The cap is a guard against an unexpected format.
@@ -153,15 +158,17 @@ def fetch_diagram(client, qid, refresh=False):
             json.dump(dia, f, ensure_ascii=False)
 
 
-def crawl(client=None, limit=None, levels=None, since=None, log=log_print):
+def crawl(client=None, limit=None, levels=None, since=None, log=log_print, until=None):
     """Fetch runs newest-first.
 
     limit  -- stop after this many runs (default: all)
     levels -- only these level indices, e.g. {13} for 3级
-    since  -- only runs at/after this unix timestamp
+    since  -- only runs at/after this unix timestamp (never before Jan 1, 2026)
+    until  -- only runs strictly before this unix timestamp
     """
     _ensure_dirs()
     client = client or api.Client()
+    since = max(MIN_RUN_TIMESTAMP, since if since is not None else MIN_RUN_TIMESTAMP)
 
     log("Fetching level summary...")
     levels_data = client.levels()
@@ -176,8 +183,10 @@ def crawl(client=None, limit=None, levels=None, since=None, log=log_print):
 
     if levels:
         recs = [r for r in recs if r.get("number") in levels]
-    if since:
+    if since is not None:
         recs = [r for r in recs if (r.get("t") or 0) >= since]
+    if until is not None:
+        recs = [r for r in recs if (r.get("t") or 0) < until]
     recs.sort(key=lambda r: r.get("t") or 0, reverse=True)
     if limit:
         recs = recs[:limit]
@@ -206,16 +215,23 @@ def crawl(client=None, limit=None, levels=None, since=None, log=log_print):
         if i % 10 == 0:
             log(f"  ...{i}/{len(recs)}")
 
-    fetch_missing_diagrams(client, log=log)
+    # Date-bounded refreshes must not fetch crowd trees for older cached runs.
+    diagram_runs = ([r for r in load_runs()
+                     if (since is None or (r.get("t") or 0) >= since)
+                     and (until is None or (r.get("t") or 0) < until)]
+                    if since is not None or until is not None else None)
+    fetch_missing_diagrams(client, log=log, runs=diagram_runs)
     log("Done.")
     return load_runs()
 
 
-def missing_diagram_qids():
+def missing_diagram_qids(runs=None):
     """Question ids we have an attempt for but no crowd move tree yet."""
     have = {fn[:-5] for fn in os.listdir(DIAGRAMS)} if os.path.isdir(DIAGRAMS) else set()
     want = []
-    for run in load_runs():
+    for run in load_runs() if runs is None else runs:
+        if (run.get("t") or 0) < MIN_RUN_TIMESTAMP:
+            continue
         for q in run.get("questions", []):
             qid = q.get("qid")
             if qid and str(qid) not in have and qid not in want:
@@ -223,7 +239,7 @@ def missing_diagram_qids():
     return want
 
 
-def fetch_missing_diagrams(client, limit=None, log=log_print):
+def fetch_missing_diagrams(client, limit=None, log=log_print, runs=None):
     """Second pass: the crowd move trees.
 
     Kept separate from the run walk because `POST /tools/getdiagram/` is
@@ -233,7 +249,7 @@ def fetch_missing_diagrams(client, limit=None, log=log_print):
     the runs, which are already safely on disk. Whatever is missed is simply
     picked up next time.
     """
-    todo = missing_diagram_qids()
+    todo = missing_diagram_qids(runs=runs)
     if limit:
         todo = todo[:limit]
     if not todo:

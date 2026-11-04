@@ -64,6 +64,18 @@ file, and the crowd move tree is cached per question id, so repeated questions
 cost nothing. Re-running only fetches what is new, which makes a weekly top-up
 cheap. Interrupt it any time.
 
+In the app's **Skill Test** page, choose **All 2026 runs (skip cached)** in
+the fetch menu to download every uncached run from January 1 through December 31,
+2026 (Asia/Shanghai), newest first. All app fetch scopes are restricted to 2026,
+including crowd-data downloads. Older cached runs are preserved. Fetching runs
+in the background with the same throttling and resume behavior; the 5/10/25/50
+options remain available for shorter fetches within 2026.
+
+Standing fetch cutoff: **always skip runs before January 1, 2026
+(Asia/Shanghai)**. The shared crawler enforces this for both the app and CLI,
+including missing crowd trees. An earlier `since` value cannot bypass it;
+existing cached history is preserved. The cutoff remains 2026 in future years.
+
 `--need` / `--total` control the pass-rate projection ("what accuracy buys
 you"). Set them to match the level you are chasing.
 

@@ -4,7 +4,7 @@ import os
 import datetime
 
 from .assets import CSS, NAV_JS, TOOLTIP_JS
-from .data import aggregate, date_key, esc, load_config, load_games, load_hidden, practice_cleared, recommendations, source_label_from_path
+from .data import aggregate, game_time, esc, load_config, load_games, load_hidden, practice_cleared, recommendations, source_label_from_path
 from .charts import _date_filter_bar, _date_filter_js
 from .trends import trends_section
 from .trajectory import trajectory_section
@@ -14,7 +14,7 @@ from .pages import _games_page, _home_page, _moves_hist_section
 
 
 def build_html(games, agg, recs, report_dir=None):
-    chron = sorted(games, key=date_key)  # oldest -> newest for trends
+    chron = sorted(games, key=game_time)  # oldest -> newest, including same-day games
     hidden = load_hidden(report_dir)
 
     # The project (report folder) name is the report's identity — show it as the
@@ -52,13 +52,20 @@ def build_html(games, agg, recs, report_dir=None):
                f"{agg['n']} games &middot; {agg['n_user_moves']} moves analysed</div>")
     nav.append("</aside>")
 
-    p = [f"<!doctype html><html lang='zh'><head><meta charset='utf-8'>"
+    demo_notice = (
+        "<p class='sub' role='note'><b>Synthetic demo.</b> These games, scores, "
+        "win rates, and suggested moves are invented to demonstrate the report. "
+        "They are not KataGo analysis or evidence of a player's strength.</p>"
+        if any(g.get("synthetic_demo") for g in games) else "")
+
+    p = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'>"
          f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
          f"<title>Mirror of Go &middot; KataGo Review</title>"
          f"<style>{CSS}</style></head><body>",
          "<div class='layout'>",
          "".join(nav),
          "<main class='content'>",
+         demo_notice,
          "".join(sections),
          "</main></div>",
          TOOLTIP_JS,

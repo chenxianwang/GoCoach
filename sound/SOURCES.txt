@@ -1,0 +1,9 @@
+Stone.wav and capture/countdown WAV files: copied without alteration from the existing local LizzieYZY distribution, 2023-06-15-Macosx(amd64)+Linux(amd64)/Macosx(amd64)/sound.
+
+Alternative placement sounds: SabakiHQ/Sabaki, https://github.com/SabakiHQ/Sabaki/tree/master/data
+Sabaki-1: https://raw.githubusercontent.com/SabakiHQ/Sabaki/master/data/0.mp3
+Sabaki-2: https://raw.githubusercontent.com/SabakiHQ/Sabaki/master/data/1.mp3
+MP3 originals retained; WAV copies converted using macOS afconvert.
+See the source repository for licensing.
+
+To use an alternative in Lizzie, back up Stone.wav and copy the selected alternative WAV to sound/Stone.wav.
