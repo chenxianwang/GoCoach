@@ -79,7 +79,7 @@ def list_reports():
 
 def list_games_dirs():
     """Subfolders under "My games" that contain SGF files (depth <= 2), as
-    relative paths — used to populate the download-folder picker."""
+    relative paths, ordered by the latest SGF modification in each folder."""
     base = pipeline.DOWNLOADER_DIR
     out = []
     if not os.path.isdir(base):
@@ -93,11 +93,18 @@ def list_games_dirs():
             dirs[:] = []          # don't descend deeper than 2 levels
         if root == base:
             continue
-        nsgf = sum(1 for f in files if f.lower().endswith(".sgf"))
-        if nsgf:
-            out.append({"rel": rel, "sgf": nsgf})
-    out.sort(key=lambda r: r["rel"])
-    return out
+        sgfs = [f for f in files if f.lower().endswith(".sgf")]
+        if not sgfs:
+            continue
+        latest = 0
+        for name in sgfs:
+            try:
+                latest = max(latest, os.stat(os.path.join(root, name)).st_mtime_ns)
+            except OSError:
+                continue
+        out.append((latest, {"rel": rel, "sgf": len(sgfs)}))
+    out.sort(key=lambda item: (-item[0], item[1]["rel"]))
+    return [folder for _, folder in out]
 
 
 def report_dir_from_rel(rel):

@@ -9,7 +9,7 @@ Produce an actual UTF-8 `.sgf` file from the supplied position. SmartGo imports 
 
 ## Output location
 
-By user preference, save only generated `.sgf` files in `My games/board-positions/`. Create that subfolder if missing. Name files `position-1.sgf`, `position-2.sgf`, and so on, in the order the user adds positions. For each new position, use one greater than the highest existing position number (start at 1 in an empty folder); never overwrite or renumber existing positions during ordinary conversion. For multiple images in one request, use their attachment order. Keep any retained manifests and previews in the separate sibling folder `My games/board-position-assets/`, using the matching `position-N` stem, or use temporary files for verification. An explicit destination or naming request overrides these defaults.
+By user preference, save only generated `.sgf` files in `/Users/chenxianwang/Desktop/ClaudeCode-Go/My games/board-positions/`. Create that subfolder if missing. Name files `position-1.sgf`, `position-2.sgf`, and so on, in the order the user adds positions. For each new position, use one greater than the highest existing position number (start at 1 in an empty folder); never overwrite or renumber existing positions during ordinary conversion. For multiple images in one request, use their attachment order. Keep any retained manifests and previews in the separate sibling folder `/Users/chenxianwang/Desktop/ClaudeCode-Go/My games/board-position-assets/`, using the matching `position-N` stem, or use temporary files for verification. An explicit destination or naming request overrides these defaults.
 
 ## Read the image
 

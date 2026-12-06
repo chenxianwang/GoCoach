@@ -117,6 +117,14 @@ privacy), so while browser history did the colouring there was nothing to reset;
 marks live in `localStorage`, so they are per-browser and never leave your Mac,
 and a problem opened from any list shows as opened in all of them.
 
+Each category list also has **Resume last problem** beside its heading. It
+scrolls to and highlights the last problem you opened or successfully marked
+**Understood** / **Bring back** in that category. If the current filter hides
+that problem, it switches to **All** so you can see it. Each category keeps its
+own place across reloads in this browser. Clearing opened colours leaves these
+bookmarks intact. Until a bookmark is saved, the button uses the last matching
+opened mark, if available; otherwise it stays disabled until you open a problem.
+
 The buttons need the server, so they appear on the Skill Test page in the app.
 A dashboard built with `python3 -m tsumego report` has nothing to POST to, so it
 shows the same lists read-only rather than buttons that would silently fail — but

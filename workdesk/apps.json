@@ -29,6 +29,19 @@
       "url": "http://127.0.0.1:8000/"
     },
     {
+      "id": "japanese-coach",
+      "name": "日本語コーチ",
+      "emoji": "🎧",
+      "note": "日本語の会話と発音の練習、文字起こし、Tatoeba の聞き取り・書き取り。",
+      "command": "exec env JC_NO_BROWSER=1 JAPANESE_COACH_PORT=8001 PYTHONUNBUFFERED=1 \"./日本語コーチを起動.command\"",
+      "cwd": "~/Desktop/Japanese Coach",
+      "probe": {
+        "type": "port",
+        "port": 8001
+      },
+      "url": "http://localhost:8001/"
+    },
+    {
       "id": "neo",
       "name": "Neo · English Adventure",
       "emoji": "🦊",
@@ -40,16 +53,6 @@
         "port": 5175
       },
       "url": "http://127.0.0.1:5175/"
-    },
-    {
-      "id": "kick-tunnel",
-      "name": "Kick Coach Tunnel",
-      "emoji": "🌩️",
-      "type": "action",
-      "note": "Force cloudflared to reconnect now instead of waiting out its backoff. Use when my-english-coach.com shows Error 1033.",
-      "_sudo_note": "kickstart needs root, and there is no terminal here to type a password into -- osascript asks macOS for the authorisation dialog instead, so no password is ever stored or passed on a command line.",
-      "command": "osascript -e 'do shell script \"launchctl kickstart -k system/com.cloudflare.cloudflared\" with administrator privileges'",
-      "cwd": "~"
     },
     {
       "id": "kick-neo-tunnel",
@@ -74,31 +77,28 @@
       "_timeout_note": "The 180s default is sized for a password dialog. This one waits on two file dialogs and then a real encode, so a long recording plus a coffee break would otherwise be killed mid-write."
     },
     {
-      "id": "laggard",
-      "name": "Laggard Rotation",
-      "emoji": "📉",
-      "note": "Today's signal for the five A-share AI names, plus the research it came from. Fetches fresh daily bars on launch.",
-      "_browser_note": "--no-browser because the card already has an Open button; double-clicking start.sh on its own still opens a tab.",
-      "command": "./start.sh --no-browser",
-      "cwd": "~/Desktop/Laggard",
-      "probe": {
-        "type": "port",
-        "port": 8610
-      },
-      "url": "http://127.0.0.1:8610/"
+      "id": "shenshui-report",
+      "name": "深水云科 · Research Site",
+      "emoji": "🌊",
+      "type": "action",
+      "note": "Multi-page site on 深水云科 (Deepnect): products, market, customers, company, risks, verdict, plus an ML Lab waiting for your data. Opens in your browser.",
+      "_action_note": "A static site has no server to probe or stop, so this is an action: Run just hands index.html to the default browser. The site lives next to the two source decks it was built from.",
+      "command": "open '/Users/chenxianwang/Desktop/深水云科/site/index.html'",
+      "cwd": "~"
     },
     {
       "id": "lizzie",
       "name": "LizzieYZY",
       "icon": "goban",
       "note": "KataGo GUI for analysing a game move by move.",
-      "command": "java -jar '/Users/chenxianwang/Desktop/KataGo/2023-06-15-Macosx(amd64)+Linux(amd64)/Macosx(amd64)/lizzie-yzy2.5.3-shaded.jar'",
+      "command": "'/Users/chenxianwang/Library/Java/JavaVirtualMachines/jdk-17.0.20.1+1/Contents/Home/bin/java' -jar '/Users/chenxianwang/Desktop/KataGo/2023-06-15-Macosx(amd64)+Linux(amd64)/Macosx(amd64)/lizzie-yzy2.5.3-shaded.jar'",
       "cwd": "~",
       "_cwd_note": "Lizzie reads config.txt / persist from its working directory. ~ matches running the command from a fresh Terminal, which is where your current engine settings live -- changing this points Lizzie at a different config.",
       "probe": {
         "type": "process",
         "match": "lizzie-yzy"
-      }
+      },
+      "_java_note": "Absolute path to an arm64 JDK rather than bare `java`: /usr/bin/java still resolves to the x86_64 JDK 16 that macOS 27 can no longer run, now that Rosetta 2 is gone. The jar itself is Java 8 bytecode, so 17 is plenty."
     }
   ]
 }

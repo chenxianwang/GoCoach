@@ -67,12 +67,12 @@ tunnel. Mark those `"type": "action"`:
 
 ```json
 {
-  "id": "kick-tunnel",
-  "name": "Kick Cloudflare Tunnel",
-  "emoji": "🌩️",
+  "id": "kick-neo-tunnel",
+  "name": "Kick Neo Tunnel",
+  "emoji": "🦊",
   "type": "action",
-  "note": "Force cloudflared to reconnect now instead of waiting out its backoff.",
-  "command": "osascript -e 'do shell script \"launchctl kickstart -k system/com.cloudflare.cloudflared\" with administrator privileges'",
+  "note": "Reconnect Neo's own tunnel.",
+  "command": "launchctl kickstart -k gui/$(id -u)/com.chenxianwang.neo-tunnel",
   "cwd": "~"
 }
 ```

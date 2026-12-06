@@ -207,14 +207,13 @@ def test_generated_downloads_reject_traversal_and_symlink_escape(tmp_path):
             assert openings.opening_file(name) is None
 
 
-def test_foreign_origin_cannot_trigger_rebuild_and_safe_gets_work():
+def test_opening_page_and_rebuild_routes_have_been_removed():
     with patch('webapp.handler.JOBS.start') as start:
         assert request('POST', '/api/openings_build', {'Origin': 'https://foreign.example'})[0] == 403
+        assert request('POST', '/api/openings_build', {})[0] == 404
         start.assert_not_called()
-    with patch('webapp.handler.openings_page', return_value='viewer'):
-        assert request('GET', '/openings/?embed=1', {}) == (200, 'viewer')
-    with patch('webapp.handler.opening_file', return_value=(b'fixture', 'application/x-go-sgf')):
-        assert request('GET', '/openings/lines/b-01.sgf', {}) == (200, b'fixture')
+    assert request('GET', '/openings/?embed=1', {})[0] == 404
+    assert request('GET', '/openings/lines/b-01.sgf', {})[0] == 404
 
 
 def test_offline_browser_replay_capture_and_study_controls():

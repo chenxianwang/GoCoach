@@ -97,6 +97,9 @@ a.q.seen,a.q.seen:visited{color:#7048e8}
 .drill .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .drill .hd h3{margin:0;font-size:16px}
 .drill .hd .cnt{color:#667085;font-size:13px}
+.drill .resume[disabled]{opacity:.5;cursor:default}
+.drill tr{scroll-margin-top:70px}
+.drill tr.current{background:#fff4d6;outline:2px solid #e9b44c;outline-offset:-2px}
 .drill .x{margin-left:auto;background:none;border:1px solid #e4e7ec;border-radius:7px;
   padding:5px 11px;font:inherit;font-size:12.5px;color:#475467;cursor:pointer}
 .drill .x:hover{background:#f2f4f7}
@@ -443,6 +446,56 @@ var KINDS = __KINDS__;
 var INTERACTIVE = __INTERACTIVE__;
 var openKind = null;
 var drillFilter = 'todo';
+var PROGRESS_KEY = 'tsumego_last_problem';
+var PROGRESS = (function(){
+  try {
+    var value=JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+    return value && typeof value==='object' && !Array.isArray(value) ? value : {};
+  } catch(e){ return {}; }
+})();
+
+function lastProblem(kind){
+  var rows=KINDS[kind]||[];
+  var saved=rows.find(function(r){return String(r.qid)===String(PROGRESS[kind]);});
+  if(saved) return saved;
+  // Existing opened marks provide a starting point before the first bookmark.
+  var previous=null;
+  SEEN.forEach(function(id){
+    var match=rows.find(function(r){return String(r.publicid)===String(id);});
+    if(match) previous=match;
+  });
+  return previous;
+}
+
+function paintResume(){
+  var b=document.getElementById('resume-last');
+  if(!b || !openKind) return;
+  var r=lastProblem(openKind);
+  b.disabled=!r;
+  b.title=r ? 'Jump to Q-'+r.publicid : 'Open a problem to save your place in this category';
+}
+
+function rememberProblem(kind, qid){
+  PROGRESS[kind]=qid;
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(PROGRESS)); } catch(e){}
+  paintResume();
+}
+
+function resumeLast(){
+  var r=lastProblem(openKind);
+  if(!r) return;
+  if(!filterRows([r]).length) setDrillFilter('all');
+  document.querySelectorAll('#drill tr.current').forEach(function(el){
+    el.classList.remove('current');
+  });
+  var row=document.getElementById('row-'+r.qid);
+  if(row){
+    row.classList.add('current');
+    row.setAttribute('tabindex', '-1');
+    row.focus({preventScroll:true});
+    row.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+}
 
 // Which problems you have opened, by publicid.  Kept here rather than left to
 // the browser's :visited because visited state is unreadable and unclearable
@@ -476,20 +529,31 @@ function paintSeen(){
 
 // Delegated, so it covers both the tables rendered by Python and the drill rows
 // built later in JS, without either having to remember an onclick.
-document.addEventListener('click', function(ev){
+function openedProblem(ev){
+  if(ev.type==='auxclick' && ev.button!==1) return;
   var a = (ev.target && ev.target.closest) ? ev.target.closest('a.q') : null;
   if(!a) return;
   var id = a.getAttribute('data-q');
-  if(!id || SEEN.has(id)) return;
+  if(!id) return;
+  // A problem can belong to several categories; only advance the list being
+  // worked on. Links in the summary tables do not move another list's bookmark.
+  if(openKind && a.closest('#drill')){
+    var r=(KINDS[openKind]||[]).find(function(r){return String(r.publicid)===id;});
+    if(r) rememberProblem(openKind, r.qid);
+  }
   SEEN.add(id);
   seenSave();
   paintSeen();
-});
+  paintResume();
+}
+document.addEventListener('click', openedProblem);
+document.addEventListener('auxclick', openedProblem);
 
 function resetSeen(){
   SEEN.clear();
   seenSave();
   paintSeen();
+  paintResume();
 }
 
 function esc(s){ return String(s==null?'':s)
@@ -544,6 +608,7 @@ function showKind(kind){
         kind==='off_book'?'Off-book':'Ran out of clock')+'</h3>'
       +'<span class="cnt">'+left.length+' to work through'
       +(done? ' · '+done+' understood':'')+'</span>'
+      +'<button class="rst resume" id="resume-last" onclick="resumeLast()">Resume last problem</button>'
       +'<button class="x" onclick="showKind(\''+kind+'\')">close</button></div>';
   var view=filterRows(rows);
   if(!view.length){
@@ -553,6 +618,7 @@ function showKind(kind){
               : 'Everything in this category is marked understood.';
     box.innerHTML=h+'<div class="panel"><p class="sub" style="margin:0">'+msg+'</p></div>';
     paintSeen();
+    paintResume();
     return;
   }
   h+='<div class="panel"><table><tr><th>Problem</th><th>Type</th>'
@@ -574,6 +640,7 @@ function showKind(kind){
   });
   box.innerHTML=h+'</table></div>';
   paintSeen();
+  paintResume();
   box.scrollIntoView({behavior:'smooth', block:'nearest'});
 }
 
@@ -589,6 +656,7 @@ function refreshFoot(k){
 }
 
 function mark(qid, hide){
+  var workingKind=openKind;
   var btn=document.getElementById('btn-'+qid);
   if(btn){ btn.disabled=true; btn.textContent='Saving…'; }
   fetch('/api/tsumego_hide',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -596,6 +664,7 @@ function mark(qid, hide){
     .then(function(r){ return r.json(); })
     .then(function(d){
       if(!d.ok) throw new Error(d.message||'failed');
+      if(workingKind) rememberProblem(workingKind, qid);
       // hidden.json is keyed by qid, and one problem can be filed under two
       // categories (failed as a trap once, as a misread another time), so the
       // mark has to land on every copy -- otherwise one card silently disagrees
@@ -604,7 +673,7 @@ function mark(qid, hide){
         (KINDS[k]||[]).forEach(function(r){ if(r.qid===qid) r.hidden=hide; });
         refreshFoot(k);
       });
-      var k=openKind; openKind=null; showKind(k);   // re-render, stay open
+      if(openKind){ var k=openKind; openKind=null; showKind(k); } // stay open
     })
     .catch(function(e){
       if(btn){ btn.disabled=false; btn.textContent='Could not save'; }

@@ -50,6 +50,10 @@ new session — read it first.
 - `config.json` holds **plaintext secrets** (ikatago cloud username/password, the
   DeepSeek API key). It is gitignored. **Never commit or print those secrets.**
 - **Do NOT run KataGo locally** — analysis goes through the **ikatago cloud** only.
+- **101weiqi fetches must always skip runs earlier than January 1, 2026
+  (Asia/Shanghai).** This is a permanent lower bound, not a rolling year.
+  `tsumego/crawl.py` enforces it for app/CLI runs and missing crowd trees.
+  Preserve existing cached history. The current app menu separately limits to 2026.
 - Keep the folder private. Don't expose internal sandbox paths to the user; use the
   real Mac paths (`/Users/chenxianwang/Desktop/ClaudeCode-Go/...`).
 
@@ -116,7 +120,12 @@ new session — read it first.
     root to `sys.path`, the same reach-up `pipeline._load_downloader` does for
     `My games/`), renders its dashboard, and exposes
     `do_tsumego_refresh` (`POST /api/tsumego_refresh`, via the shared
-    `JOBS` slot, bounded to the 25 most recent runs). The dashboard ships its
+    `JOBS` slot, defaulting to 10 most recent runs). The scope menu offers
+    5/10/25/50 or **All 2026 runs (skip cached)**; all app scopes pass inclusive
+    Jan 1, 2026 / exclusive Jan 1, 2027 timestamps (Asia/Shanghai) to the crawler.
+    `limit: "all"` removes the count cap within that date range. Crowd trees are
+    restricted to the same date range; older cached runs are preserved.
+    The dashboard ships its
     **own complete stylesheet**, so it is served as a whole document into the
     shell's iframe — do not wrap it in `_page()`, the CSS would collide. A
     toolbar is injected after `<body>`. Falls back to a setup/empty state when
@@ -124,6 +133,7 @@ new session — read it first.
     refresh button is hidden in that last case).
   - `webapp/handler.py` — the `Handler` class: every GET/POST route, delegating
     to the modules above.
+  - `webapp/request_security.py` — Host validation and foreign-origin write protection.
   - `webapp/server.py` — `QuietServer`, `main` (CLI args, `--rebuild-reports`,
     `--export-static`).
 - `go_terms.py` — **data only, no imports**: `CATEGORIES` + `TERMS`, a list of
@@ -408,3 +418,68 @@ that plus which config keys to refill.
   it used to concatenate directly, which was fine for 野狐3段 but wrong in English.
 - Transcription/summary can't be tested in a Linux sandbox (no model, no key, network
   blocked); implement carefully and verify structure, they run on the user's Mac.
+
+## October 2026 correctness and reporting changes
+
+- `sgfparse.scan_nodes` is shared by the parser and importer. It handles bracket
+  escapes and property order; comments cannot create moves or header properties.
+- Import excludes a user move if neither its after-position nor its candidate
+  evaluation is available. Missing analysis is not zero point loss. Re-import old
+  partial SGFs to correct previously stored zero-loss entries.
+- Reports show evaluated/recorded non-pass move counts. Legacy records without
+  stored moves have unknown coverage. The point-loss trend is descriptive, not a
+  claim of strength improvement; the 10% threshold is unchanged.
+- Suggested blunder types and trajectory insights are hypotheses to investigate.
+  The built-in AI prompt asks for evidence. Custom saved prompts are preserved.
+- Date-filter JavaScript is in `report/static/date_filter.js`, embedded at build
+  time so offline reports still work. Update it with the Python renderer and run
+  `python3 -m pytest go_review/tests tsumego/tests` (Node enables parity checks).
+- `python3 go_review/build_demo.py` regenerates the eight synthetic demo games and
+  public report; these are invented examples, not actual KataGo analysis.
+- `webapp/request_security.py` validates Host on every route and rejects foreign
+  browser writes. Local CLI tools may omit Origin. Restart the app after edits.
+
+## Personal opening repertoire (October 12, 2026)
+
+- `opening_repertoire.py` reads all `yehu_3d`, `yehu_4d` and numbered rounds in
+  saved reports and `My games/`. Deduplicates complete exports, keeps missing
+  evaluations visible, and never calls an engine. Existing reviews are preserved.
+- Builds Black/White foundations (repeated low-loss choices), recurring responses
+  at moves 5–24, and early-fight studies at moves 25–40. Whole-board histories use
+  eight symmetries; 7×7 corner groups retain an explicit full-board context caveat.
+- `opening_view.py` and `opening_static/repertoire.{js,css}` generate a standalone
+  board viewer with recall practice, a study plan and SGF variations. Available
+  analyzed SGFs recover longer PVs and candidate visits only if the first move
+  agrees with the saved review. Recorded aggregate losses are not overwritten.
+- Generated personal artifacts live in gitignored `opening_repertoire/` (including
+  `index.html`, `study_plan.md`, `repertoire.json`, `black.sgf`, `white.sgf`, `lines/`).
+  Rebuild with `python3 go_review/opening_repertoire.py`.
+- `webapp/openings.py`: `/openings/`, allowlisted downloads, and background
+  `/api/openings_build`. Sidebar **Opening repertoire** → **Refresh from all rounds**.
+  The offline index links the generated viewer. Restart the server for these routes.
+- `tests/test_openings.py` covers deduplication, coverage, alignment, symmetry,
+  colour/setup separation, SGF variations, PV legality, download boundaries,
+  script escaping and offline board/control behaviour. The complete suite includes it.
+
+## All-game trends (November 16, 2026)
+
+- The sidebar's **Opening repertoire** page, its HTTP routes/build API, and the
+  offline viewer's repertoire link have been removed. Generated repertoire files
+  and the standalone builder remain on disk.
+- **All-game trends** (`/game-trends`, `webapp/game_trends.py`) reads saved game
+  reviews from every `yehu_<dan>d` / numbered-round folder, including 5-dan rounds.
+  It plots equal-weight averages of consecutive groups of **10 games** for average
+  points lost per evaluated move and the percentage of evaluated moves losing
+  **at least 6 points**. The final partial group is included. This is the
+  points-only blunder rate highlighted in report trends, not the union with WR loss.
+- Games are ordered by play date and `report.data.game_time` within the date.
+  Duplicate complete exports contribute one game using the more complete review;
+  missing evaluations are excluded from group means; empty groups leave gaps.
+  The points-loss axis is 0–5 with 0.5-point ticks; per-game losses above 5 are
+  excluded before averaging that metric, but retained in totals and the table.
+  Practice-hidden state does not affect metrics. Hover/focus details include game
+  range, dates, reports and eligible game count. A chronological table provides
+  exact per-game values and source-report links. Headline figures
+  pool all evaluated moves. Fresh imports are included on the next page load.
+- `tests/test_game_trends.py` covers chronology, all ranks, duplicate exports,
+  metric denominators, missing values, pooled averages, escaping and navigation.

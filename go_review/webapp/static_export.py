@@ -31,8 +31,6 @@ def build_static_index():
     cards = "".join(_static_card_html(r) for r in reps) or \
         "<div class='empty'>No reports yet. Start the app and run an analysis.</div>"
     today = datetime.date.today().isoformat()
-    opening_link = ("<p><a href='opening_repertoire/index.html'>Opening repertoire &middot; Black / White study</a></p>"
-                    if os.path.isfile(os.path.join(HERE, 'opening_repertoire', 'index.html')) else '')
     body = (
         "<div class='hero'><h1>Mirror of Go &middot; KataGo Review</h1>"
         f"<p class='sub'>Offline viewer &middot; {len(reps)} reports &middot; {today}</p></div>"
@@ -41,7 +39,6 @@ def build_static_index():
         "you close the terminal. To <b>download, analyse or import new games</b>, "
         "double-click <code>Mirror of Go.command</code> to start the app (which opens "
         "the full interface).</div>"
-        f"{opening_link}"
         f"<div class='sec'>Analysed reports ({len(reps)})</div>"
         f"<div class='grid'>{cards}</div>"
         "</main>")

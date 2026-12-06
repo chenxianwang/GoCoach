@@ -80,6 +80,7 @@ main{max-width:1080px;margin:22px auto;padding:0 18px 60px}
   font-weight:600;cursor:pointer}
 .ymmod .setdef:hover{background:#f1f4f8;border-color:#2b6cb0;color:#2b6cb0}
 .ymmod .setdef.ok{background:#e6f4ea;border-color:#38a169;color:#2f855a}
+.ymmod .folder-toggle{margin-top:6px}
 .ymmod .go2:disabled{background:#f1f4f8;color:#9fb3c8;border-color:#cdd3da}
 .ymmod .hint{font-size:11.5px;color:#8a929c;margin-top:4px}
 .ymmod .seg{display:flex;gap:16px;margin-bottom:8px}
@@ -113,7 +114,7 @@ ANALYSIS_MODULE = r"""
       <input type="text" id="ym-uid" value="__DEFAULT_UID__" placeholder="e.g. 531169471">
     </div>
     <div class="row" id="ymfoxdirrow">
-      <label>Save games to this "My games" subfolder</label>
+      <label for="ym-foxdir">Save games to this "My games" subfolder</label>
       <div style="display:flex;gap:8px;align-items:center">
         <select id="ym-foxdir" style="flex:1">
           <option value="">(Default: yehu-games/UID)</option>
@@ -124,10 +125,12 @@ ANALYSIS_MODULE = r"""
       </div>
       <input type="text" id="ym-foxdir-new" style="display:none;margin-top:6px"
              placeholder="New subfolder name, e.g. yehu_4d">
+      <button type="button" class="setdef folder-toggle" id="ym-foxdir-toggle" hidden
+              aria-controls="ym-foxdir" aria-expanded="false">Show all folders</button>
     </div>
     <div class="row" id="ymlocalrow" style="display:none">
       <label>Local SGF folder (absolute path on this Mac)</label>
-      <input type="text" id="ym-localdir" placeholder="/path/to/sgf_folder">
+      <input type="text" id="ym-localdir" placeholder="/Users/.../sgf_folder">
     </div>
     <div class="two">
       <div class="row"><label>How many recent games to download</label>
@@ -226,23 +229,43 @@ ANALYSIS_MODULE = r"""
 
   // Existing "My games" subfolders -- pick one instead of typing a path
   var DEFAULT_SUBDIR=__DEFAULT_SUBDIR__;
-  $('ym-foxdir').onchange=function(){
+  var folderSelect=$('ym-foxdir');
+  var folderToggle=$('ym-foxdir-toggle');
+  var newFolderOption=folderSelect.querySelector('option[value="__new__"]');
+  var recentFolderLimit=5;
+  var folderOptions=[];
+  var showAllFolders=false;
+  function renderFolders(selected){
+    folderOptions.forEach(function(option, index){
+      // Keep the selected folder visible, even if it is outside the recent five.
+      if(showAllFolders || index<recentFolderLimit || option.value===selected){
+        folderSelect.insertBefore(option, newFolderOption);
+      } else {
+        option.remove();
+      }
+    });
+    folderSelect.value=selected;
+    folderToggle.hidden=folderOptions.length<=recentFolderLimit;
+    folderToggle.setAttribute('aria-expanded', String(showAllFolders));
+    folderToggle.textContent=showAllFolders?'Show fewer folders':'Show all folders';
+  }
+  folderToggle.onclick=function(){
+    showAllFolders=!showAllFolders;
+    renderFolders(folderSelect.value);
+  };
+  folderSelect.onchange=function(){
     $('ym-foxdir-new').style.display=this.value==='__new__'?'':'none';
+    if(!showAllFolders) renderFolders(this.value);
   };
   fetch('/api/games_dirs?t='+Date.now(),{cache:'no-store'})
   .then(function(r){return r.json();}).then(function(d){
-    var sel=$('ym-foxdir'); if(!sel) return;
-    var newOpt=sel.querySelector('option[value="__new__"]');
-    (d.dirs||[]).forEach(function(x){
+    folderOptions=(d.dirs||[]).map(function(x){
       var o=document.createElement('option');
       o.value=x.rel; o.textContent=x.rel+' ('+x.sgf+' games)';
-      sel.insertBefore(o, newOpt);
+      return o;
     });
-    // Preselect the default folder, if it still exists
-    if(DEFAULT_SUBDIR){
-      var has=Array.prototype.some.call(sel.options,function(o){return o.value===DEFAULT_SUBDIR;});
-      if(has) sel.value=DEFAULT_SUBDIR;
-    }
+    var hasDefault=folderOptions.some(function(o){return o.value===DEFAULT_SUBDIR;});
+    renderFolders(folderSelect.value || (hasDefault ? DEFAULT_SUBDIR : ''));
   }).catch(function(){});
 
   // "Set as default": save the selected subfolder to config so it is preselected next time
@@ -462,10 +485,11 @@ SHELL_JS = r"""
     if(bt) bt.classList.toggle('on', key==='__terms__');
     var bz=document.getElementById('btn-tsumego');
     if(bz) bz.classList.toggle('on', key==='__tsumego__');
-    var bo=document.getElementById('btn-openings');
-    if(bo) bo.classList.toggle('on', key==='__openings__');
+    var bg=document.getElementById('btn-game-trends');
+    if(bg) bg.classList.toggle('on', key==='__game_trends__');
     var bp=document.getElementById('btn-prompt');
     if(bp) bp.classList.toggle('on', key==='__prompt__');
+    document.getElementById('btn-ratings').classList.toggle('on', key==='__ratings__');
     document.querySelectorAll('.repitem').forEach(function(el){
       el.classList.toggle('on', el.dataset.rel===key); });
   }
@@ -473,7 +497,8 @@ SHELL_JS = r"""
   function openCompare(){ frame.src='/compare?embed=1'; setActive('__compare__'); }
   function openSummary(){ frame.src='/summary?embed=1'; setActive('__summary__'); }
   function openTerms(){ frame.src='/terms?embed=1'; setActive('__terms__'); }
-  function openOpenings(){ frame.src='/openings/?embed=1&t='+Date.now(); setActive('__openings__'); }
+  function openGameTrends(){ frame.src='/game-trends?embed=1&t='+Date.now();
+    setActive('__game_trends__'); }
   function openTsumego(){ frame.src='/tsumego?embed=1&t='+Date.now();
     setActive('__tsumego__'); }
   function openPrompt(){ frame.src='/prompt?embed=1&t='+Date.now();
@@ -540,9 +565,16 @@ SHELL_JS = r"""
   var _bs=document.getElementById('btn-summary'); if(_bs) _bs.onclick=openSummary;
   var _bt=document.getElementById('btn-terms'); if(_bt) _bt.onclick=openTerms;
   var _bz=document.getElementById('btn-tsumego'); if(_bz) _bz.onclick=openTsumego;
-  var _bo=document.getElementById('btn-openings'); if(_bo) _bo.onclick=openOpenings;
+  var _bg=document.getElementById('btn-game-trends'); if(_bg) _bg.onclick=openGameTrends;
   var _bp=document.getElementById('btn-prompt'); if(_bp) _bp.onclick=openPrompt;
+  document.getElementById('btn-ratings').onclick=function(){
+    frame.src='/games-and-ratings?embed=1';
+    setActive('__ratings__');
+    if(window.matchMedia && window.matchMedia('(max-width:760px)').matches)
+      setCollapsed(true);
+  };
   loadReports().then(function(reps){
+    if(active) return;
     if(reps.length) openReport(reps[0].rel); else openAnalyze();
   });
 })();
