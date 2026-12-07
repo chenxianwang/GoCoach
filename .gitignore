@@ -21,6 +21,7 @@ workdesk/logs/
 My games/*
 !My games/fox_full_downloader.py
 !My games/foxwq_downloader.ipynb
+/MyGames/
 
 # ── generated / personal reports (keep go_review/demo/) ─────────
 go_review/output_*/
