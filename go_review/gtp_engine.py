@@ -22,6 +22,14 @@ class GtpError(RuntimeError):
     pass
 
 
+class GtpTimeout(GtpError):
+    """No response before the GTP deadline."""
+
+
+class GtpRejected(GtpError):
+    """The engine explicitly rejected a command."""
+
+
 class IkatagoEngine:
     def __init__(self, command, ready_timeout=90, verbose=True):
         """command: full shell command string used to launch ikatago.
@@ -78,9 +86,11 @@ class IkatagoEngine:
                         print(f"[engine] ready ({resp})")
                     return
             except GtpError as e:
+                if self.proc.poll() is not None:
+                    raise GtpError("engine exited during startup") from e
                 last_err = e
             time.sleep(2)
-        raise GtpError(f"engine did not become ready in {self.ready_timeout}s "
+        raise GtpTimeout(f"engine did not become ready in {self.ready_timeout}s "
                        f"(last error: {last_err})")
 
     def close(self):
@@ -137,17 +147,21 @@ class IkatagoEngine:
                     payload = parts[1] if len(parts) > 1 else ""
                 lines.append(payload)
                 if not status_ok:
-                    raise GtpError(f"GTP error for '{command}': {payload}")
+                    raise GtpRejected(f"GTP error for '{command}': {payload}")
                 # peek: some responses are single line; the terminating blank
                 # line will break the loop on next iteration.
                 # Continue reading until blank line / timeout for multi-line.
                 # We rely on the blank-line break above.
             elif lines:
                 lines.append(line)
+        # A successful empty reply is [""]; silence must not advance the board.
+        if not lines:
+            raise GtpTimeout("engine command timed out")
         return "\n".join(lines).strip()
 
     # ---- analysis ----------------------------------------------------------
-    def analyze(self, max_visits=300, max_time=12.0, interval_cs=30):
+    def analyze(self, max_visits=300, max_time=12.0, interval_cs=30, color=None,
+                moves_ownership=False, allow_first=()):
         """Run kata-analyze at the current position and return parsed candidates.
 
         Returns a list of dicts (best first):
@@ -157,7 +171,17 @@ class IkatagoEngine:
         if self.proc is None or self.proc.poll() is not None:
             raise GtpError("engine process is not running")
         self._drain_pending()
-        cmd = f"kata-analyze interval {interval_cs}"
+        # Setup-only positions have no previous move to infer the side from.
+        if color not in (None, "B", "W"):
+            raise ValueError("Expected B or W")
+        side = f" {color}" if color else ""
+        cmd = f"kata-analyze{side} interval {interval_cs}"
+        if allow_first:
+            if not color or not all(re.fullmatch(r"[A-HJ-Z][1-9][0-9]?", p) for p in allow_first):
+                raise ValueError("Expected a color and GTP vertices")
+            cmd += f" allow {color} {','.join(allow_first)} 1"
+        if moves_ownership:
+            cmd += " movesOwnership true"
         self.proc.stdin.write(cmd + "\n")
         self.proc.stdin.flush()
 
@@ -175,6 +199,8 @@ class IkatagoEngine:
                 break
             if line is None:
                 raise GtpError("engine stdout closed during analysis")
+            if line.startswith("?"):
+                raise GtpRejected("kata-analyze rejected")
             if line.startswith("="):
                 got_equals = True
                 continue
@@ -289,8 +315,25 @@ def _parse_analyze_line(line):
         while i < len(toks):
             key = toks[i]
             if key == "pv":
-                # rest is the principal variation; stop here
-                d["pv"] = toks[i + 1:]
+                # Newer engines append vector fields after each variation.
+                start = i + 1
+                i = start
+                while i < len(toks) and re.fullmatch(r"[A-Za-z]\d+|pass", toks[i], re.I):
+                    i += 1
+                d["pv"] = toks[start:i]
+                continue
+            if key == "movesOwnership":
+                i += 1
+                values = []
+                while i < len(toks):
+                    try:
+                        values.append(float(toks[i]))
+                    except ValueError:
+                        break
+                    i += 1
+                d[key] = values
+                continue
+            if key == "ownership":
                 break
             if i + 1 >= len(toks):
                 break

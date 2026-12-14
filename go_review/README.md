@@ -26,6 +26,76 @@ When it finishes, open:
 /Users/chenxianwang/Desktop/ClaudeCode-Go/go_review/output/review_report.html
 ```
 
+## Endgame Study
+
+Launch the web dashboard with `一目弈镜.command` or `python3 web_app.py`.
+Endgame Study reads the 108 SGFs in `../108 endgames(9x9 board)/`.
+Each filename gives Black's final lead. A suffix of `0` or `平` means a draw.
+The first SGF variation is used for replay. Progress stays in this browser.
+
+Enter Black and White totals at each step, or leave both fields empty and
+enter the margin directly. The review compares your estimate and final count
+for each side, including errors that cancel out in the margin. Side totals
+are inferred from territory and prisoners. Games 013, 044, 069 and 094
+have no reliable breakdown, so only their margins can be checked.
+
+**Accuracy graphs** opens on **Latest result by game**. Each game contributes
+its latest absolute error once to the average. Completing a retry highlights
+that game and compares its errors with the previous result. Switch between
+margin, Black and White. Missing side totals leave gaps and are excluded
+from the average.
+Use **Sort by** to put the largest estimation or final count errors first.
+Both charts share the same order, scale and page. Missing values sort last.
+Page through longer histories or select **Attempt order** in the attempts
+view to restore the rolling average. Hover or use the arrows to inspect each error. Click a point or select
+**Open review** to see that attempt's final board, territory and answers
+without leaving your current exercise. The preview compares all saved results
+for that game, newest first. Select an attempt number to inspect its answers
+or switch between margin and available side errors. **Earlier games** plots the older
+absolute margin errors by game number. Those records lack play order,
+original answers and side totals. Switch to **Attempts over time** to see
+all tracked attempts in chronological order with a rolling average of up to
+six available results. The study plan and review queue still
+use each game's latest margin errors.
+
+Select **Study move value** under the board to choose a replay move or a
+move from your trial line. Switch between the two first plays and step
+through their continuations. The local swing compares Black minus White
+when Black plays first with the same margin when White plays first.
+Only differing territory and prisoners within the highlighted radius count.
+Game 009 has built-in readings for moves 1, 3, 4 and 7.
+
+For other moves, **Estimate with iKataGo** searches after the selected move
+and lets the opponent choose a first play within the radius from the same
+starting position. Later moves can go anywhere. The first player to leave
+the area indicates who retains the initiative in that line. If neither
+leaves, initiative is unclear. The radius, search depth and unsettled groups
+can affect these estimates. Change the radius and rerun to check the boundary.
+
+Select **Try moves · KataGo** at the setup or any replay position. Click the
+board to explore locally. **Analyze** sends the setup and move history to
+the configured iKataGo service using Japanese territory scoring and zero
+komi. Click a numbered suggestion to play it. The comparison uses separate
+searches before and after the last move, so small differences can be search
+noise. The filename remains the grading key.
+
+Hover a suggestion on the board or in the list to see up to ten moves
+of its principal variation. Scroll up to step back or down to advance
+through all returned moves, including passes and captures. **Pin** keeps
+the preview at the selected move when you move away. Press Escape to
+dismiss it. Previewing reuses the search results and makes no cloud requests.
+
+The first choice is compared with the second. Other choices are compared
+with the first. Small squares mark up to four of the largest changes in
+expected control (at least 0.4 on the −1 to +1 ownership scale). Their
+colors show the direction of the change. These estimates apply to the
+whole line, even when stepping through just the first few moves.
+The under-30-visit warning is a study aid. Visits do not guarantee accuracy.
+
+**Back to exercise** discards trial moves and restores the exercise.
+The server caches up to 128 position evaluations in memory and closes an
+idle study engine connection after 90 seconds.
+
 ## Settings (`config.json`)
 
 Open **⚙️ Setting → iKataGo account** to change your login. Leave Password

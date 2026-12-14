@@ -483,6 +483,8 @@ SHELL_JS = r"""
     if(bs) bs.classList.toggle('on', key==='__summary__');
     var bt=document.getElementById('btn-terms');
     if(bt) bt.classList.toggle('on', key==='__terms__');
+    var be=document.getElementById('btn-endgames');
+    if(be) be.classList.toggle('on', key==='__endgames__');
     var bz=document.getElementById('btn-tsumego');
     if(bz) bz.classList.toggle('on', key==='__tsumego__');
     var bg=document.getElementById('btn-game-trends');
@@ -499,6 +501,9 @@ SHELL_JS = r"""
   function openTerms(){ frame.src='/terms?embed=1'; setActive('__terms__'); }
   function openGameTrends(){ frame.src='/game-trends?embed=1&t='+Date.now();
     setActive('__game_trends__'); }
+  function openEndgames(){ frame.src='/endgames'; setActive('__endgames__');
+    if(window.matchMedia && window.matchMedia('(max-width:760px)').matches)
+      setCollapsed(true); }
   function openTsumego(){ frame.src='/tsumego?embed=1&t='+Date.now();
     setActive('__tsumego__'); }
   function openPrompt(){ frame.src='/prompt?embed=1&t='+Date.now();
@@ -564,6 +569,7 @@ SHELL_JS = r"""
   var _bc=document.getElementById('btn-compare'); if(_bc) _bc.onclick=openCompare;
   var _bs=document.getElementById('btn-summary'); if(_bs) _bs.onclick=openSummary;
   var _bt=document.getElementById('btn-terms'); if(_bt) _bt.onclick=openTerms;
+  var _be=document.getElementById('btn-endgames'); if(_be) _be.onclick=openEndgames;
   var _bz=document.getElementById('btn-tsumego'); if(_bz) _bz.onclick=openTsumego;
   var _bg=document.getElementById('btn-game-trends'); if(_bg) _bg.onclick=openGameTrends;
   var _bp=document.getElementById('btn-prompt'); if(_bp) _bp.onclick=openPrompt;

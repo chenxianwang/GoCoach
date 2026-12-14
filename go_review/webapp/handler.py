@@ -16,6 +16,9 @@ from .ratings import ratings_page
 from .game_trends import game_trends_page
 from .compare import compare_page
 from .pages_misc import prompt_page, summary_page, terms_page
+from .endgames import endgame_page
+from .endgame_engine import study_request
+from .endgame_value import value_request
 from .tsumego_page import do_tsumego_hide, do_tsumego_refresh, tsumego_page
 from .report_serve import render_report
 from .config_jobs import _safe_cfg, do_analyze, do_import, set_default_config
@@ -103,6 +106,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/terms":
             self._send(200, terms_page(embed=embed))
+            return
+        if path == "/endgames":
+            self._send(200, endgame_page())
             return
         if path == "/tsumego":
             self._send(200, tsumego_page(embed=embed))
@@ -225,6 +231,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         u = urlparse(self.path)
         path = u.path
+        if path == "/api/endgames/value":
+            status, data = value_request(self._read_json())
+            self._json(status, data)
+            return
+        if path in ("/api/endgames/play", "/api/endgames/analyze"):
+            status, data = study_request(self._read_json(), path.endswith("/analyze"))
+            self._json(status, data)
+            return
         if path == "/api/ikatago":
             body = self._read_json()
             try:

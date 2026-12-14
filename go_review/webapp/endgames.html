@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Endgame Study · Mirror of Go</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f1e8;color:#342d25;margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1120px;padding:clamp(12px,3vw,36px);margin:auto}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}
+h1{font: bold clamp(29px,4vw,40px)/1.2 Georgia,serif;letter-spacing:-1px}
+h2{font-size:23px;letter-spacing:-.5px}
+h3{font-size:16px}
+small,.hint{font-size:13px;color:#716454}
+.eyebrow{font-size:11px;font-weight:750;color:#936019;letter-spacing:1.6px;text-transform:uppercase}
+button,select,input{font:inherit;border:1px solid #d9cbb7;border-radius:9px;padding:9px 12px;background:#fffdf8;color:inherit;min-width:0}
+button,select{cursor:pointer;font-weight:600}
+button:hover:enabled,select:hover{border-color:#ad762b;background:#fbf0dc}
+button:disabled{opacity:.42;cursor:default}
+.primary,.active{background:#392f26;color:white;border-color:#392f26}
+button.primary:hover,button.active:hover{background:#574433}
+.primary{width:100%;margin-top:15px;padding:12px}
+progress{display:block;width:100%;accent-color:#ae721d;height:10px;margin-top:5px}
+#stats{text-align:right;font-size:14px}
+#stats a{color:#215947;text-underline-offset:3px;font-weight:600}
+details,.card{background:#fffdf9;border:1px solid #e5d8c5;border-radius:16px;padding:clamp(14px,2vw,24px);box-shadow:0 2px 3px #54350e06}
+details{margin:19px 0 14px;padding:14px 18px}
+summary{cursor:pointer;font-weight:650}
+#weeks{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}
+#weeks button{text-align:left;font-size:14px}
+#weeks span{display:block;font-weight:400;font-size:13px;margin-top:6px}
+nav{margin:15px 0}
+nav select{max-width:100%}
+#slots{display:flex;gap:5px}
+#slots button{font-size:13px;padding:8px;min-width:39px}
+.good{color:#226551}
+.warn{color:#a6531f}
+#slots .good{border-bottom:3px solid #408770}
+#slots .warn{border-bottom:3px solid #c37a34}
+#slots .active{color:white}
+.layout{display:grid;grid-template-columns:1.18fr 1fr;gap:16px;align-items:start}
+#board,#pastBoard,#valueBoard{display:block;width:100%;max-width:490px;margin:14px auto;border-radius:10px;box-shadow:0 2px 5px #50280020}
+#controls{display:flex;gap:5px;align-items:center;justify-content:center}
+#controls button{padding:6px 12px}
+#step{min-width:96px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+#scrub{width:100%;accent-color:#98611c;margin:0 0 10px}
+#task p{margin:10px 0}
+#task label{display:block;font-weight:600;margin-top:14px}
+.point-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.point-inputs label::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:50%;background:#24211e;box-shadow:0 1px 2px #342d2540}
+.point-inputs label:last-child::before{background:#fff;border:1px solid #aea599}
+#answer:read-only{background:#f6f1e7;color:#215947}
+input[type=number]{display:block;font-size:21px;width:100%;margin-top:6px;font-variant-numeric:tabular-nums}
+.note{background:#f6f1e7;border-radius:10px;padding:13px 15px;margin:15px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:7px 0;border-bottom:1px solid #e9dece}
+td:first-child,th:first-child{text-align:left}
+.result th,.result td{padding:8px 3px}
+.result thead{color:#716454;font-size:13px}
+.result tbody th{font-weight:600}
+.result td{font-weight:600;vertical-align:top}
+.result td:last-child{background:#f6f1e7;padding-right:8px}
+.result span{display:block;font-weight:500;font-size:12px}
+#trends{margin-top:16px;scroll-margin-top:12px}
+#trends h2{font-size:22px}
+#trends p{margin:6px 0}
+#metrics{display:flex;gap:4px}
+#metrics button{font-size:14px;padding:6px 12px}
+#metrics [aria-pressed=true]{background:#215947;border-color:#215947;color:white}
+#charts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0}
+.trend{border:1px solid #e9dece;border-radius:12px;padding:15px;min-width:0}
+#chartTools{margin-top:12px;border-top:1px solid #e9dece;padding-top:12px}
+#chartTools label,#chartPages,.summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#chartTools select,#chartPages button{font-size:14px;padding:6px 10px}
+#chartPages{font-size:13px;font-variant-numeric:tabular-nums}
+.trend h3{color:var(--ink);font-size:18px}
+.summary{gap:6px 12px}
+.trend svg .value{fill:var(--ink);font-weight:650}
+.trend svg .selected{font-weight:bold;fill:#342d25}
+
+.trend strong{font: bold 22px Georgia,serif;font-variant-numeric:lining-nums}
+.trend svg{width:100%;display:block;cursor:pointer;touch-action:pan-y}
+.trend svg text{font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#716454}
+.trend .empty{min-height:120px;display:grid;place-items:center;text-align:center}
+#inspect{background:#f6f1e7;border-radius:10px;padding:10px 13px;display:flex;gap:12px;align-items:center}
+#inspect button{padding:4px 11px;font-size:18px}
+#readout{font-size:14px;flex:1;text-align:center;font-variant-numeric:tabular-nums}
+#readout b{display:block}
+#inspect #openReview{font-size:14px;padding:7px 11px;color:#215947}
+#past,#valueDialog{width:min(1000px,95vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(14px,2vw,26px);background:#fffdf9;color:inherit;border:1px solid #e5d8c5;border-radius:16px}
+#past::backdrop,#valueDialog::backdrop{background:#261d16a8}
+#studyMove{background:#fff8e9;color:#75480f;border-color:#dfc490;margin-top:9px}
+#studyMove:hover{background:#f9ebd0}
+#valueDialog .layout{margin-top:14px}
+#valueDialog .layout>div{min-width:0}
+#valueBoard{margin-top:0}
+#valueDialog p{margin:8px 0}
+#valueDialog select{max-width:100%}
+#valuePick,#valueSides,#valueTools,#valueSearch{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#valuePick{margin-top:12px}
+#valuePick select{flex:1}
+#valueTools input{flex:1;min-width:40px;accent-color:#215947}
+#valueTools button{padding:5px 13px}
+#valueSides{margin:12px 0}
+#valueSides button{flex:1;font-size:14px}
+#valueSides [aria-pressed=true],#valueRun{background:#215947;color:white;border-color:#215947}
+#valueScore{font:bold 30px/1.2 Georgia,serif;color:#215947;margin:4px 0}
+#valueStatus{overflow-wrap:anywhere}
+#valueReport tr.chosen{background:#e5f1e9}
+#valueReport td,#valueReport th{padding:7px 4px}
+#valueSearch{margin-top:12px}
+#valueSearch label{font-size:13px}
+#valueSearch select{padding:6px}
+#valueMoves{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+#valueMoves button{font-size:13px;padding:4px 7px}
+@media(max-width:760px){#valueBoard{max-width:340px}#valueDialog h2{font-size:19px}#valueScore{font-size:25px}}
+#past .layout{margin-top:14px}
+#past .layout>div{min-width:0}
+#pastBoard{margin-top:0}
+#pastInfo small{display:block}
+#pastInfo p{margin:10px 0}
+#pastInfo label{display:block;margin:12px 0}
+#pastHistory{margin-bottom:16px}
+#pastMetric{font-size:13px;padding:5px 8px}
+#pastList{max-height:230px;overflow:auto;margin:6px 0}
+#pastList table{margin:0;font-size:13px}
+#pastList thead th{position:sticky;top:0;background:#f6f1e7}
+#pastList th,#pastList td{padding:6px}
+#pastList tr[aria-current=true]{background:#e2f1ea;font-weight:650}
+#pastList button{padding:2px 0;background:none;border:none;color:#215947;text-decoration:underline;text-underline-offset:3px}
+#pastList small{display:block;font-weight:400;font-size:12px}
+#pastTitle{font-size:19px}
+#retryPast{background:#215947;color:white;border-color:#215947}
+#retryPast:hover{background:#174636}
+@media(max-width:600px){#inspect{flex-wrap:wrap}#inspect #openReview{width:100%}#readout{min-width:60%}}
+#earlier{border-top:1px solid #e9dece;padding-top:12px;margin-top:14px}
+@media(max-width:760px){#charts{grid-template-columns:1fr}.trend{padding:12px}}
+@media(max-width:460px){.result td,.result th{font-size:13px}#inspect{padding:8px;gap:6px}}
+#legend{text-align:center;font-size:13px;margin-top:10px}
+footer{margin:16px 0}
+[hidden]{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}#weeks{grid-template-columns:1fr 1fr}#board{max-width:390px}#stats{text-align:left}nav{justify-content:flex-start}}
+@media(max-width:460px){#weeks{grid-template-columns:1fr}button,select{padding:8px;font-size:14px}}
+#explore{background:#e1efe8;color:#215947;border:1px solid #b1d1c1}
+#lab p,#lab .row{margin:10px 0}
+#lab .row{justify-content:flex-start;gap:6px}
+#lab .row button{padding:7px 11px}
+#lab .primary{background:#225d4b;margin-top:6px}
+#lab .primary:hover:enabled{background:#174636}
+#lab .choice{width:100%;display:flex;align-items:center;gap:10px;margin:7px 0;text-align:left}
+.choice span{margin-left:auto;font-weight:400;font-size:13px}
+.choice b{background:#246752;border-radius:50%;width:24px;line-height:24px;text-align:center;color:white}
+#board [data-k]{cursor:pointer;outline:none}
+#board [data-k]:hover,#board [data-k]:focus-visible{fill:#27654c33;stroke:#25674e}
+#branch{max-height:64px;overflow:auto;overflow-wrap:anywhere}
+#lab:has(.choice) .intro{display:none}
+#lab .candidate{display:flex;gap:5px;margin:7px 0}
+#lab .choice{margin:0;gap:7px;flex:1;padding:8px}
+#lab .choice span{font-variant-numeric:tabular-nums;text-align:right}
+#lab .choice b{flex:none}
+#lab .candidate.selected .choice,.pin[aria-pressed=true]{border-color:#246752;background:#e6f2ec}
+.pin{font-size:13px;padding:7px;color:#215947}
+#board.previewing .base{visibility:hidden}
+#pvLayer{pointer-events:none}
+#continuation{margin:12px 0 0}
+#pvSteps{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+#pvSteps button{font-size:12px;padding:4px 6px;font-variant-numeric:tabular-nums}
+#pvSteps .current{border-color:#246752;background:#246752;color:white}
+#pvSteps button:not(.current):nth-child(odd){background:#f4eee4}
+#pvTools{display:flex;align-items:center;gap:6px;margin:8px 0}
+#pvTools button{padding:5px 11px}
+#pvTools input{min-width:45px;flex:1;accent-color:#246752}
+#comparison{border-top:1px solid #e5d8c5;margin-top:14px;padding-top:12px;font-size:14px}
+#comparison p{margin:6px 0}
+#comparison .warn{font-size:13px}
+#comparison h3{color:#215947}
+#pvLegend{font-size:13px;color:#51493f}
+#pvLegend span{display:inline-block}
+@media(min-width:761px){.layout{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}}
+</style>
+<main>
+<header>
+<div><div class="eyebrow">Mirror of Go &nbsp; / &nbsp; 9 × 9</div><h1>Endgame Study</h1></div>
+<div id="stats"></div>
+</header>
+<details id="plan">
+<summary id="focus"></summary>
+<p class="hint" style="margin-top:10px">Six weeks · 3 sessions per week · 6 games per session. Allow 15–20 minutes. After each session, revisit misses the next day. Aim for estimates within 2 points and exact final counts.</p>
+<div id="weeks"></div>
+<p class="hint">Choose a week to start its first unfinished game. Green marks both targets met. Amber marks games to retry. Your latest results stay in this browser.</p>
+</details>
+<nav>
+<div class="row"><select id="session" aria-label="Session"></select><select id="jump" aria-label="Choose game"></select></div>
+<div id="slots"></div>
+<button id="review"></button>
+</nav>
+<div class="layout">
+<section class="card">
+<div class="row"><h3 id="position"></h3><small id="turn"></small></div>
+<svg id="board" viewBox="0 0 440 440" role="group" aria-label="Nine by nine Go board"></svg>
+<div id="replay" hidden>
+<input id="scrub" type="range" min="0" aria-label="Replay main line">
+<div id="controls"><button id="start" aria-label="Initial board">|‹</button><button id="prev" aria-label="Previous move">‹</button><span id="step"></span><button id="next" aria-label="Next move">›</button><button id="end" aria-label="Final board">›|</button></div>
+</div>
+<div id="legend"></div>
+<div id="continuation" hidden>
+<div class="row"><strong id="pvName"></strong><small id="pvDepth"></small></div>
+<div id="pvTools">
+<button id="pvBack" aria-label="Previous preview move">‹</button>
+<input type="range" min="1" id="pvRange" aria-label="Preview depth">
+<button id="pvNext" aria-label="Next preview move">›</button>
+<button id="pvClose">Close</button>
+</div>
+<div id="pvSteps"></div>
+<div id="pvLegend"></div>
+</div>
+<button class="primary" id="explore">Try moves · KataGo</button>
+<button class="primary" id="studyMove">Study move value · Sente or gote?</button>
+</section>
+<section class="card" id="task" aria-live="polite"></section>
+<section class="card" id="lab" hidden>
+<div class="row"><div class="eyebrow">KataGo · 9 × 9</div><button id="back" style="margin-left:auto">Back to exercise</button></div>
+<div class="intro"><h2>Try a variation</h2>
+<p>Click the board to play. Your exercise stays as you left it.</p></div>
+<div class="hint" id="branch"></div>
+<div class="row"><button id="undo">Undo</button><button id="pass">Pass</button><button id="resetLine">Reset line</button></div>
+<button class="primary" id="analyze">Analyze position</button>
+<p class="hint">Analyze uses iKataGo cloud · Japanese rules · 0 komi</p>
+<div id="engineStatus" role="status"></div>
+<div id="analysis"></div>
+<div id="comparison" hidden></div>
+</section>
+</div>
+<section class="card" id="trends" aria-labelledby="trendHeading">
+<div class="row">
+<h2 id="trendHeading">Accuracy over time</h2>
+<select id="historySource" aria-label="Results to show" hidden>
+<option value="latest">Latest result by game</option>
+<option value="attempts">Attempts over time</option>
+<option value="earlier">Earlier games</option>
+</select>
+<div id="metrics" role="group" aria-label="Compare point errors">
+<button aria-pressed="true">Margin</button><button aria-pressed="false">Black</button><button aria-pressed="false">White</button>
+</div>
+</div>
+<div class="row" id="chartTools" hidden>
+<label>Sort by <select id="chartSort">
+<option value="">Game number</option>
+<option value="estimate">Largest estimation error</option>
+<option value="count">Largest final count error</option>
+</select></label>
+<div id="chartPages" hidden>
+<button id="prevPage" aria-label="Previous chart page">‹</button>
+<span id="pageRange"></span>
+<button id="nextPage" aria-label="Next chart page">›</button>
+</div>
+</div>
+<p class="hint" id="trendHint"></p>
+<div id="charts"></div>
+<div id="inspect" hidden>
+<button id="older" aria-label="Previous attempt">‹</button>
+<div id="readout" aria-live="polite"></div>
+<button id="newer" aria-label="Next attempt">›</button>
+<button id="openReview" aria-haspopup="dialog">Open review</button>
+</div>
+<div id="earlier" class="hint" hidden></div>
+</section>
+<footer class="hint" id="storage">Territory scoring · Zero komi · First SGF variation · Answer key from filenames</footer>
+</main>
+<dialog id="past" aria-labelledby="pastTitle">
+<div class="row">
+<h2 id="pastTitle"></h2>
+<div class="row"><button id="retryPast">Try this position again</button><button id="closePast" autofocus>Close</button></div>
+</div>
+<div class="layout">
+<div>
+<svg id="pastBoard" viewBox="0 0 440 440" role="img" aria-label="Final board"></svg>
+<div class="hint" id="pastLegend"></div>
+</div>
+<div>
+<section id="pastHistory">
+<div class="row"><h3 id="pastHeading"></h3>
+<select id="pastMetric" aria-label="Compare errors in points">
+<option>Margin</option><option>Black</option><option>White</option>
+</select></div>
+<div id="pastList">
+<table aria-labelledby="pastHeading">
+<thead><tr><th>Attempt</th><th>Estimate</th><th>Count</th></tr></thead>
+<tbody id="pastRows"></tbody>
+</table>
+</div>
+<small id="pastHint"></small>
+</section>
+<div id="pastInfo"></div>
+</div>
+</div>
+</dialog>
+<dialog id="valueDialog" aria-labelledby="valueTitle">
+<div class="row"><h2 id="valueTitle">Move value</h2><button id="valueClose">Close</button></div>
+<div id="valuePick">
+<label for="valueMove">Move</label><select id="valueMove"></select>
+</div>
+<div class="layout">
+<div>
+<svg id="valueBoard" viewBox="0 0 440 440" role="img" aria-label="Move value replay"></svg>
+<div id="valueTools" hidden>
+<button id="valuePrev" aria-label="Previous variation move">‹</button>
+<input id="valueRange" type="range" min="0" aria-label="Variation depth">
+<button id="valueNext" aria-label="Next variation move">›</button>
+</div>
+<p id="valueCaption" aria-live="polite"></p>
+<div id="valueMoves"></div>
+</div>
+<div>
+<div id="valueStatus" role="status"></div>
+<div id="valueReport" hidden>
+<div class="eyebrow" id="valueSource"></div>
+<h3 id="valueScore"></h3>
+<p id="valueWhy"></p>
+<div id="valueSides" role="group" aria-label="Compare who plays first">
+<button id="valuePlayed"></button><button id="valueOther"></button>
+</div>
+<table><thead><tr><th>First play</th><th>Black</th><th>White</th><th>B − W</th></tr></thead><tbody id="valueRows"></tbody></table>
+<strong id="valueMath"></strong>
+<p class="hint">Only differences inside the shaded area count. Common points cancel.</p>
+<div class="note" id="valueCount"></div>
+<p id="valueWarning" class="hint warn"></p>
+</div>
+<div id="valueSearch">
+<label>Radius <select id="valueRadius" aria-label="Local radius in grid steps">
+<option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option>
+</select></label>
+<button id="valueRun">Estimate with iKataGo</button>
+</div>
+<p class="hint" id="valueHint">Two cloud searches compare this move with the opponent taking the area first. Radius is measured along grid lines.</p>
+</div>
+</div>
+</dialog>
+<script>
+const games=__GAMES__;
+const $=id=>document.getElementById(id);
+const weeks=[
+ ['Count by region','Start at a corner and count clockwise. Pair empty points into twos. Skip shared liberties.'],
+ ['Track captures','Follow each exchange. Add one prisoner for each stone captured, even when its point is filled again.'],
+ ['Identify dead stones','Remove dead stones mentally. Each gives a prisoner and may open a point of territory.'],
+ ['Read the boundary','Find two open borders. Predict the last forcing exchange at each before you count.'],
+ ['Estimate the swing','Compare what each player gains by moving first at the largest boundary. Revisit the biggest surprise.'],
+ ['Test your accuracy','Try a 30-second forecast, then count carefully. Replay every miss and name the exchange you overlooked.']
+];
+const key='mirror.endgames.v1';
+let saved={scores:{},index:0};
+try{const data=JSON.parse(localStorage.getItem(key));if(data?.scores)saved=data;}catch{}
+// Older results have absolute margin errors only, with no reliable play order.
+if(!Array.isArray(saved.attempts)){
+ saved.earlier=Object.values(saved.scores);
+ saved.attempts=[];
+}
+// Freeze the game IDs before a retry replaces the latest score. The first
+// migration stored Object.values(scores) without the keys.
+if(!saved.earlierGames)saved.earlierGames=earlierGames(saved);
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(saved));}
+ catch{$('storage').textContent='Browser storage unavailable. Results will last for this visit only.';}
+}
+let index,game,move,stage,estimate,reviewing=false;
+const score=g=>saved.scores[g.id];
+const missed=g=>score(g)&&(score(g).error>2||score(g).countError!==0);
+const quality=g=>!score(g)?'':missed(g)?'warn':'good';
+const margin=n=>n===0?'Draw':(n>0?'Black +':'White +')+Math.abs(n);
+const sessionName=i=>'Week '+(Math.floor(i/18)+1)+' · Session '+(Math.floor(i/6)%3+1);
+for(let i=0;i<108;i+=6)$('session').add(new Option(sessionName(i),i));
+[...games].sort((a,b)=>a.id.localeCompare(b.id)).forEach(g=>$('jump').add(new Option('Game '+g.id,games.indexOf(g))));
+function firstOpen(start,size){
+ const n=games.findIndex((g,i)=>i>=start&&i<start+size&&!score(g));
+ return n<0?start:n;
+}
+$('session').onchange=()=>load(firstOpen(+$('session').value,6));
+$('jump').onchange=()=>load(+$('jump').value);
+$('review').onclick=()=>reviewing?load(firstOpen(0,108)):load(games.findIndex(missed),true);
+function progress(){
+ const done=games.filter(score),retry=games.filter(missed);
+ const mean=done.length?(done.reduce((sum,g)=>sum+score(g).error,0)/done.length).toFixed(1):'—';
+ $('stats').innerHTML='<b>'+done.length+' / 108</b> studied &nbsp; · &nbsp; '+mean+' pt average forecast error<br>'+
+ done.filter(g=>!score(g).countError).length+' exact margins counted · <a href="#trends">Accuracy graphs ↓</a><progress max="108" value="'+done.length+'"></progress>';
+ $('review').textContent=reviewing?'Exit review':'Review misses ('+retry.length+')';
+ $('review').disabled=!reviewing&&!retry.length;
+ const week=Math.floor(index/18),base=index-index%6;
+ $('focus').textContent='Week '+(week+1)+' · '+weeks[week][0]+'　 /　 Six-week plan';
+ $('weeks').replaceChildren();
+ weeks.forEach(([title,tip],i)=>{
+   const b=document.createElement('button');
+   b.innerHTML='Week '+(i+1)+' · '+games.slice(i*18,i*18+18).filter(score).length+'/18<br>'+title+'<span>'+tip+'</span>';
+   b.className=i===week?'active':'';
+   b.onclick=()=>{load(firstOpen(i*18,18));$('plan').open=false;};
+   $('weeks').append(b);
+ });
+ $('slots').replaceChildren();
+ games.slice(base,base+6).forEach((g,i)=>{
+   const b=document.createElement('button');
+   b.textContent=g.id;b.className=quality(g)+(base+i===index?' active':'');
+   b.title='Game '+g.id+(missed(g)?' · Retry':score(g)?' · On target':'');
+   b.onclick=()=>load(base+i);$('slots').append(b);
+ });
+ $('session').value=base;$('jump').value=index;
+}
+let trial=null;
+function load(i,review=false){
+ closeTrial();
+ reviewing=review;index=i;game=games[i];saved.index=i;save();
+ stage=1;estimate=null;
+ progress();draw(0);task();
+}
+function stone(c,prefix=''){
+ return '<circle cy="2" r="21" fill="#54361f55"/><circle r="20.8" fill="url(#'+prefix+(c==='1'?'b':'w')+')" stroke="#34271866"/>';
+}
+function boardSvg(game,n,trial,show,prefix=''){
+ const point=trial?.line.at(-1)??game.moves[n-1]?.[1];
+ let svg='<defs><radialGradient id="'+prefix+'b" cx=".3" cy=".24" r=".8"><stop stop-color="#55524e"/><stop offset="1" stop-color="#090909"/></radialGradient><radialGradient id="'+prefix+'w" cx=".35" cy=".25" r=".8"><stop stop-color="white"/><stop offset="1" stop-color="#ddd9ce"/></radialGradient></defs><rect width="440" height="440" fill="#e8b970"/>';
+ for(let i=0;i<9;i++){
+   const xy=44+44*i;
+   svg+='<path d="M44 '+xy+'h352 M'+xy+' 44v352" stroke="#664620" stroke-width="1.4"/><g fill="#654421" font-size="14" text-anchor="middle"><text x="'+xy+'" y="24">'+'ABCDEFGHJ'[i]+'</text><text x="19" y="'+(xy+5)+'">'+(9-i)+'</text></g>';
+ }
+ [...(trial?.frame??game.frames[n])].forEach((c,k)=>{
+   svg+='<g transform="translate('+(44+44*(k%9))+' '+(44+44*Math.floor(k/9))+')">';
+   if([20,24,40,56,60].includes(k))svg+='<circle r="4" fill="#503217"/>';
+   svg+='<g class="base">';
+   if(c!=='0')svg+=stone(c,prefix);
+   if(show&&game.dead.includes(k))svg+='<path d="M-10 -10L10 10M-10 10L10 -10" stroke="#ed5936" stroke-width="4"/>';
+   else if(show&&game.marks[k])svg+='<rect x="-7" y="-7" width="14" height="14" fill="'+(game.marks[k]===1?'#231e19':'white')+'" stroke="#503219"/>';
+   else if(point===k)svg+='<circle r="7" fill="none" stroke="#df643f" stroke-width="3"/>';
+   if(trial&&c==='0'){
+     const rank=trial.options.findIndex(m=>m.point===k);
+     if(rank>=0)svg+='<circle r="15" fill="#246752" stroke="white"/><text y="5" text-anchor="middle" fill="white" font-weight="bold">'+(rank+1)+'</text>';
+     svg+='</g><rect role="button" aria-label="Play '+coord(k)+'" tabindex="0" data-k="'+k+'" x="-22" y="-22" width="44" height="44" fill="transparent"/>';
+   }else svg+='</g>';
+   svg+='</g>';
+ });
+ return svg;
+}
+function draw(n){
+ move=n;
+ const last=game.moves.length,show=!trial&&stage===3&&n===last&&game.marks&&$('overlay')?.checked;
+ $('position').textContent='Game '+game.id+' · '+(n===0?'Setup':n===last?'Final board':'Replay');
+ $('turn').textContent=n===last?'End of line':(game.moves[n][0]==='B'?'Black':'White')+' to play';
+ $('replay').hidden=!!trial||stage===1;
+ if(trial){
+   $('position').textContent='Game '+game.id+' · Variation';
+   $('turn').textContent=((n+trial.line.length)%2?'White':'Black')+' to play';
+ }
+ $('scrub').max=last;$('scrub').value=n;
+ $('prev').disabled=$('start').disabled=!n;$('next').disabled=$('end').disabled=n===last;
+ const point=trial?.line.at(-1)??game.moves[n-1]?.[1];
+ $('step').textContent=n+' / '+last+(n?' · '+'ABCDEFGHJ'[point%9]+(9-Math.floor(point/9)):'');
+ $('board').innerHTML=boardSvg(game,n,trial,show)+'<g id="pvLayer" aria-hidden="true"></g>';
+ $('board').classList.remove('previewing');
+ $('comparison').hidden=$('continuation').hidden=true;
+ $('legend').textContent=show?'■ Black territory　□ White territory　× Dead stone':stage===1?'9 × 9　·　Zero komi':'Orange ring marks the last move';
+ if(trial)$('legend').textContent=trial.options.length?previewHint:'Click an empty point to play · Orange marks the last move';
+ if($('check'))$('check').disabled=n!==last;
+}
+$('scrub').oninput=e=>draw(+e.target.value);
+$('start').onclick=()=>draw(0);$('prev').onclick=()=>draw(move-1);
+$('next').onclick=()=>draw(move+1);$('end').onclick=()=>draw(game.moves.length);
+function boardCount(g){
+ if(!g.marks)return null;
+ const territory=[1,2].map(c=>g.marks.filter(owner=>owner===c).length);
+ const dead=[1,2].map(c=>g.dead.filter(k=>g.frames.at(-1)[k]===String(3-c)).length);
+ const points=territory.map((n,i)=>n+dead[i]+g.captures[i]);
+ return {territory,dead,points};
+}
+function difference(delta){
+ return delta===0?'Exact':Math.abs(delta)+(delta>0?' high':' low');
+}
+function pointReview(attempt){
+ const {estimate,count,reference}=attempt;
+ function row(label,actual,first,second,format=String){
+   const cell=value=>{
+     if(!Number.isFinite(value))return '<td>—</td>';
+     const delta=actual==null?'':'<span class="'+(value===actual?'good':'warn')+'">'+difference(value-actual)+'</span>';
+     return '<td>'+format(value)+delta+'</td>';
+   };
+   return '<tr><th scope="row">'+label+'</th>'+cell(first)+cell(second)+
+     '<td>'+(Number.isFinite(actual)?format(actual):'—')+'</td></tr>';
+ }
+ return '<table class="result" aria-label="Your answers compared with the final board">'+
+   '<thead><tr><th>Points</th><th>Estimate</th><th>Count</th><th>Final</th></tr></thead><tbody>'+
+   ['Black','White'].map((color,i)=>row(color,reference.points?.[i],estimate.points?.[i],count.points?.[i])).join('')+
+   row('Margin',reference.lead,estimate.lead,count.lead,margin)+'</tbody></table>'+
+   (!estimate.points||!count.points?'<small>— means the side total was unavailable or only a margin was entered.</small>':'');
+}
+
+function reviewBody(game,attempt,overlayId){
+ const result=attempt.legacy||{
+   error:Math.abs(attempt.estimate.lead-game.margin),
+   countError:Math.abs(attempt.count.lead-game.margin)
+ };
+ const offset=attempt.count?.points&&attempt.reference.points&&attempt.count.points[0]!==attempt.reference.points[0];
+ const feedback=result.countError?'Recount the borders and check each prisoner.':
+   offset?'Your margin is exact, but the two side errors cancel out. Check both totals.':
+   result.error>2?'Exact final margin. Replay the exchange that changed your forecast.':
+   'On target. You counted the margin exactly and estimated it within 2 points.';
+ const row=(label,a,b)=>'<tr><td>'+label+'</td><td>'+a+'</td><td>'+b+'</td></tr>';
+ let breakdown='<div class="note">The filename gives the result. The recorded line does not resolve the territory breakdown reliably. Revisit the boundary groups and captures.</div>';
+ if(game.marks){
+   const {territory,dead,points}=boardCount(game);
+   breakdown='<label><input id="'+overlayId+'" type="checkbox" checked> Show territory on final board</label>'+
+    '<table><tr><th>Point count</th><th>Black</th><th>White</th></tr>'+
+    row('Territory after removal',...territory)+row('Captured in play',...game.captures)+row('Dead prisoners',...dead)+row('<b>Total</b>',...points)+'</table>'+
+    '<small>Each × adds one territory point and one prisoner.</small>';
+ }
+ const title='<h2>'+margin(game.margin)+'</h2>';
+ const inference=game.marks?'<small>Side totals are inferred from the final board. The filename confirms the margin.</small>':'';
+ if(attempt.legacy){
+   return title+'<table><tr><th>Margin error</th><th>Estimate</th><th>Count</th></tr>'+
+     row('Points off',result.error,result.countError)+'</table>'+
+     '<p class="hint">Only absolute errors were saved. Your original entries and the direction of any error are unavailable.</p>'+
+     inference+breakdown;
+ }
+ const warn=offset||result.countError||result.error>2;
+ return title+pointReview(attempt)+inference+'<p class="'+(warn?'warn':'good')+'">'+feedback+'</p>'+breakdown;
+}
+function gameHistory(data,id){
+ const rows=[];
+ data.attempts.forEach((attempt,index)=>{
+   if(attempt.id===id)rows.push({attempt,index});
+ });
+ const earlier=data.earlierGames.find(a=>a.id===id);
+ if(earlier)rows.unshift({attempt:earlier,index:-1});
+ return rows.reverse();
+}
+function historyError(attempt,kind,side){
+ const error=pointError(attempt,kind,side);
+ if(error==null)return '—';
+ if(!error)return 'Exact';
+ return attempt.legacy?error+' off':difference(attemptDelta(attempt,kind,side));
+}
+function openPast(attempt,i){
+ const gameIndex=games.findIndex(item=>item.id===attempt.id);
+ const g=games[gameIndex];
+ if(!g)return;
+ $('retryPast').onclick=()=>{
+   $('past').close();
+   load(gameIndex);
+   $('blackPoints').focus({preventScroll:true});
+   $('position').scrollIntoView({block:'start'});
+ };
+ const rows=gameHistory(saved,g.id);
+ const picker=$('pastMetric'),body=$('pastRows');
+ picker.selectedIndex=metric;
+ picker.hidden=!rows.some(({attempt:a})=>a.reference?.points&&(a.estimate.points||a.count.points));
+ $('pastHeading').textContent=rows.length+' saved '+(rows.length===1?'result':'results');
+ let selected=attempt.legacy?-1:i;
+ function showResult(index){
+   selected=index;
+   const entry=rows.find(row=>row.index===index).attempt;
+   for(const tr of body.rows)tr.setAttribute('aria-current',String(Number(tr.dataset.index)===index));
+   $('pastTitle').textContent='Game '+g.id+' · Final review · '+(entry.legacy?'Earlier result':'Attempt '+(index+1));
+   const show=$('past').open?$('pastOverlay')?.checked:true;
+   $('pastInfo').innerHTML=reviewBody(g,entry,'pastOverlay');
+   const overlay=$('pastOverlay');
+   function update(){
+     const visible=!!overlay?.checked;
+     $('pastBoard').innerHTML=boardSvg(g,g.moves.length,null,visible,'past-');
+     $('pastLegend').textContent=visible?'■ Black territory　□ White territory　× Dead stone':'Orange ring marks the last move';
+   }
+   if(overlay){
+     overlay.checked=show;
+     overlay.onchange=update;
+   }
+   update();
+ }
+ function compare(){
+   const side=picker.selectedIndex;
+   $('pastHint').textContent='Errors in points · Select an attempt to review it.'+(side?' — means a side total is unavailable.':'');
+   body.replaceChildren();
+   for(const {attempt:a,index} of rows){
+     const tr=body.insertRow();
+     tr.dataset.index=index;
+     const label=document.createElement('th'),button=document.createElement('button');
+     label.scope='row';
+     button.textContent=a.legacy?'Earlier result':'#'+(index+1)+(index===rows[0].index?' · Latest':'');
+     button.onclick=()=>showResult(index);
+     label.append(button);
+     if(a.at){
+       const date=document.createElement('small');
+       date.textContent=new Date(a.at).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+       label.append(date);
+     }
+     tr.append(label);
+     for(const kind of ['estimate','count']){
+       const cell=tr.insertCell();
+       cell.textContent=historyError(a,kind,side);
+       if(cell.textContent==='Exact')cell.className='good';
+     }
+   }
+   showResult(selected);
+ }
+ picker.onchange=compare;
+ compare();
+ $('past').showModal();
+ const current=body.querySelector('[aria-current=true]');
+ $('pastList').scrollTop=current.getBoundingClientRect().top-body.getBoundingClientRect().top;
+ $('past').scrollTop=0;
+}
+function earlierGames(data){
+ const ids=Object.keys(data.scores),tracked=new Set(data.attempts.map(a=>a.id));
+ const matches=data.earlier?.length===ids.length;
+ // Replacing a score keeps its key order. If keys were added, only use
+ // scores that still have an unambiguous game ID.
+ return ids.flatMap((id,i)=>{
+   if(!games.some(g=>g.id===id))return [];
+   const legacy=matches?data.earlier[i]:tracked.has(id)?null:data.scores[id];
+   return legacy&&Number.isFinite(legacy.error)&&Number.isFinite(legacy.countError)?[{id,legacy}]:[];
+ }).sort((a,b)=>a.id.localeCompare(b.id));
+}
+
+// Keep the chart order independent of the study plan and of the latest grade.
+let metric=0;
+const mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length;
+function attemptDelta(attempt,kind,metric){
+ const answer=attempt[kind],actual=attempt.reference;
+ if(!metric)return answer.lead-actual.lead;
+ if(!answer.points||!actual.points)return null;
+ return answer.points[metric-1]-actual.points[metric-1];
+}
+function pointError(attempt,kind,metric){
+ if(attempt.legacy)return metric?null:attempt.legacy[kind==='count'?'countError':'error'];
+ const delta=attemptDelta(attempt,kind,metric);
+ return delta==null?null:Math.abs(delta);
+}
+function errorSeries(attempts,kind,metric){
+ const errors=[],averages=[];
+ for(const attempt of attempts){
+   const error=pointError(attempt,kind,metric);
+   if(error==null){averages.push(null);continue;}
+   errors.push(error);
+   averages.push(mean(errors.slice(-6)));
+ }
+ return {errors,averages};
+}
+function latestGames(earlier,attempts){
+ const results=new Map(earlier.map(a=>[a.id,{attempt:a}]));
+ attempts.forEach((a,i)=>{
+   results.set(a.id,{attempt:a,attemptIndex:i,previous:results.get(a.id)?.attempt});
+ });
+ return [...results.values()].map(({attempt,...info})=>({...attempt,...info})).sort((a,b)=>a.id.localeCompare(b.id));
+}
+function retryChange(before,after){
+ const gain=before-after;
+ const change=gain===0?'unchanged':Math.abs(gain)+(Math.abs(gain)===1?' pt':' pts')+(gain>0?' better':' worse');
+ return before+' → '+after+' off ('+change+')';
+}
+function orderResults(results,kind,metric){
+ if(!kind)return results;
+ const value=a=>pointError(a,kind,metric)??-1;
+ return [...results].sort((a,b)=>value(b)-value(a));
+}
+let chartSelection=0,chartWidth=0;
+function renderTrends(focusIndex){
+ const source=$('historySource');
+ source.querySelector('[value="earlier"]').hidden=!saved.earlierGames.length;
+ source.querySelector('[value="attempts"]').hidden=!saved.attempts.length;
+ source.hidden=!saved.earlierGames.length&&!saved.attempts.length;
+ const latest=source.value==='latest',legacy=source.value==='earlier',byGame=latest||legacy;
+ const sort=$('chartSort');
+ sort.options[0].textContent=byGame?'Game number':'Attempt order';
+ const timeline=!byGame&&!sort.value;
+ const results=latest?latestGames(saved.earlierGames,saved.attempts):legacy?saved.earlierGames:
+   saved.attempts.map((a,attemptIndex)=>({...a,attemptIndex}));
+ const attempts=orderResults(results,sort.value,metric);
+ const n=attempts.length,charts=$('charts');
+ $('trendHeading').textContent=byGame?'Accuracy by game':timeline?'Accuracy over time':'Accuracy by attempt';
+ $('metrics').hidden=legacy||!saved.attempts.length;
+ $('older').ariaLabel=byGame?'Previous game':'Previous attempt';
+ $('newer').ariaLabel=byGame?'Next game':'Next attempt';
+ const earlier=saved.earlier;
+ $('earlier').hidden=!legacy;
+ if(legacy&&earlier?.length){
+   $('earlier').textContent='Before tracking · '+earlier.length+' saved '+(earlier.length===1?'game':'games')+
+     ' · Average margin error (estimate '+mean(earlier.map(s=>s.error)).toFixed(1)+' pts, count '+
+     mean(earlier.map(s=>s.countError)).toFixed(1)+' pts). Earlier results have no play order or side totals.';
+ }
+ charts.replaceChildren();
+ charts.hidden=$('inspect').hidden=$('chartTools').hidden=!n;
+ if(!n){
+   $('trendHint').textContent='Complete an exercise to start tracking estimation and counting errors. Each retry adds a new attempt.';
+   return;
+ }
+ $('trendHint').textContent='Points missed · 0 is exact. '+(timeline?'The line averages up to six recent results. ':
+   sort.value?'Both charts follow the same ranking. ':'')+
+   (metric?'Gaps indicate missing side totals. Reference totals are inferred. ':'')+'Click a point to review the game.';
+ const series=['estimate','count'].map(kind=>errorSeries(attempts,kind,metric));
+ const peak=series.reduce((max,s)=>s.errors.reduce((m,v)=>Math.max(m,v),max),0);
+ const tick=Math.max(1,Math.ceil(peak/4));
+ chartWidth=charts.clientWidth;
+ const width=Math.max(160,chartWidth-32);
+ const capacity=Math.max(2,Math.floor((width-36)/ (byGame?48:58)));
+ const recent=latest?attempts.findIndex(a=>a.attemptIndex===saved.attempts.length-1):-1;
+ let selected=focusIndex??(sort.value?0:recent>=0?recent:n-1);
+ const start=Math.floor(selected/capacity)*capacity,end=Math.min(n,start+capacity);
+ const step=(width-36)/(end-start),x=i=>36+(i-start+.5)*step,y=v=>140-27*v/tick;
+ $('chartPages').hidden=n<=capacity;
+ $('pageRange').textContent=(start+1)+'–'+end+' of '+n;
+ $('prevPage').disabled=!start;
+ $('nextPage').disabled=end===n;
+ $('prevPage').onclick=()=>renderTrends(start-capacity);
+ $('nextPage').onclick=()=>renderTrends(end);
+ function review(i){
+   openPast(attempts[i],attempts[i].attemptIndex??i);
+ }
+ function inspect(i){
+   if(i<start||i>=end)return renderTrends(i);
+   selected=chartSelection=i;
+   $('older').disabled=i===0;$('newer').disabled=i===n-1;
+   const a=attempts[i];
+   const title=document.createElement('b');
+   title.textContent=a.legacy?'Game '+a.id+' · Earlier result':
+     latest?'Game '+a.id+' · Latest result':'Attempt '+(a.attemptIndex+1)+' of '+n+' · Game '+a.id+' · '+
+     new Date(a.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+   $('readout').replaceChildren(title);
+   const labels=['estimate','count'].map((kind,j)=>{
+     const error=pointError(a,kind,metric);
+     const marker=$('cursor'+j);
+     if(marker){
+       const plot=marker.ownerSVGElement;
+       plot.querySelector('.selected')?.classList.remove('selected');
+       plot.querySelector('[data-label="'+i+'"]').classList.add('selected');
+       marker.setAttribute('transform','translate('+x(i)+' 0)');
+       const dot=marker.querySelector('circle');
+       dot.style.display=error==null?'none':'';
+       if(error!=null)dot.setAttribute('cy',y(error));
+     }
+     const before=a.previous?pointError(a.previous,kind,metric):null;
+     if(before!=null&&error!=null)return (j?'Count ':'Estimate ')+retryChange(before,error);
+     const label=a.legacy?(error?error+' off':'exact'):error==null?'—':difference(attemptDelta(a,kind,metric)).toLowerCase();
+     return (j?'Count':'Estimate')+' '+label;
+   });
+   $('readout').append(labels.join(' · '));
+ }
+ $('older').onclick=()=>inspect(selected-1);
+ $('newer').onclick=()=>inspect(selected+1);
+ $('openReview').onclick=()=>review(selected);
+ series.forEach(({errors,averages},j)=>{
+   const panel=document.createElement('section'),name=j?'Final count':'Estimation';
+   panel.className='trend';panel.style.setProperty('--ink',j?'#216c58':'#a35716');
+   charts.append(panel);
+   if(!errors.length){
+     panel.innerHTML='<h3>'+name+'</h3><p class="empty hint">Enter both side totals to track this error on games with a board breakdown.</p>';
+     return;
+   }
+   const size=timeline?Math.min(6,errors.length):errors.length,avg=mean(errors.slice(-size));
+   const change=timeline&&errors.length>=12?avg-mean(errors.slice(-12,-6)):null;
+   const detail=change==null?errors.filter(v=>v===0).length+' of '+errors.length+' exact':
+     change===0?'Same as previous 6':Math.abs(change).toFixed(1)+' pts '+(change<0?'lower':'higher')+' than previous 6';
+   panel.innerHTML='<div class="row"><h3>'+name+'</h3><div class="summary"><small>'+detail+'</small>'+
+     '<strong>'+avg.toFixed(1)+' pts</strong><small>avg. error'+(timeline?' · last '+size:'')+'</small></div></div>';
+   let svg='<svg viewBox="0 0 '+width+' 176" role="img" aria-label="'+name+' error in points by '+(byGame?'game':'attempt')+'">';
+   for(let k=0;k<=4;k++){
+     const h=y(k*tick);
+     svg+='<path d="M32 '+h+'H'+width+'" stroke="'+(k?'#ebe2d4':'#b7a990')+'"/>'+
+       '<text x="24" y="'+(h+4)+'" text-anchor="end">'+k*tick+'</text>';
+   }
+   let path='',dots='';
+   for(let i=start;i<end;i++){
+     const attempt=attempts[i],cx=x(i);
+     svg+='<text data-label="'+i+'" x="'+cx+'" y="165" text-anchor="middle">'+(byGame?attempt.id:'#'+(attempt.attemptIndex+1))+'</text>';
+     if(averages[i]==null)continue;
+     const error=pointError(attempt,j?'count':'estimate',metric),cy=y(error);
+     if(!timeline)path+='M'+cx+' 140V'+cy;
+     else path+=(i===start||averages[i-1]==null?'M':'L')+cx+' '+y(averages[i]);
+     dots+='<circle data-point="'+i+'" cx="'+cx+'" cy="'+cy+'" r="4.5"/>';
+     if(!timeline&&error) dots+='<text class="value" x="'+cx+'" y="'+(cy-11)+'" text-anchor="middle">'+error+'</text>';
+   }
+   svg+='<path d="'+path+'" stroke="var(--ink)" opacity="'+(timeline?'.8':'.38')+'" stroke-width="'+(timeline?2:6)+'" fill="none" stroke-linejoin="round"/>'+
+     '<g fill="var(--ink)">'+dots+'</g>'+
+     '<g id="cursor'+j+'" stroke="var(--ink)" pointer-events="none"><rect x="'+(-step/2+2)+'" width="'+(step-4)+'" y="2" height="172" rx="7" fill="var(--ink)" opacity=".08"/>'+
+     '<circle r="6" fill="white" stroke-width="3"/></g></svg>';
+   panel.insertAdjacentHTML('beforeend',svg);
+   const plot=panel.querySelector('svg');
+   function pointAt(e){
+     const rect=plot.getBoundingClientRect();
+     const offset=(e.clientX-rect.left)*width/rect.width-36;
+     if(offset<0)return -1;
+     const i=Math.min(end-1,start+Math.floor(offset/step));
+     if(i!==selected)inspect(i);
+     return i;
+   }
+   plot.onpointermove=plot.onpointerdown=pointAt;
+   plot.onclick=e=>{
+     const i=pointAt(e);
+     if(averages[i]!=null)review(i);
+   };
+ });
+ inspect(selected);
+}
+$('closePast').onclick=()=>$('past').close();
+$('historySource').onchange=()=>selectMetric(0);
+$('chartSort').onchange=()=>renderTrends();
+new ResizeObserver(()=>{
+ if(!$('charts').hidden&&$('charts').clientWidth!==chartWidth)renderTrends(chartSelection);
+}).observe($('charts'));
+function selectMetric(i){
+ const buttons=$('metrics').children;
+ buttons[metric].setAttribute('aria-pressed','false');
+ metric=i;
+ buttons[i].setAttribute('aria-pressed','true');
+ renderTrends();
+}
+[...$('metrics').children].forEach((button,i)=>button.onclick=()=>selectMetric(i));
+function task(){
+ const box=$('task'),week=Math.floor(index/18);
+ const tag='<div class="eyebrow">'+(reviewing?'Review · ':'')+'Step '+stage+' of 3</div>';
+ if(stage<3){
+   const forecast=stage===1;
+   box.innerHTML=tag+(forecast?
+     '<h2>Predict the final margin</h2><p>Black plays first. Read the remaining exchanges and estimate how far Black will finish ahead.</p>'+
+     '<div class="note"><b>'+weeks[week][0]+'</b><br>'+weeks[week][1]+'</div>':
+     '<h2>Count the final board</h2><p>Count enclosed empty points for each side. Remove dead stones and add them to the opponent’s prisoners. Leave neutral points out.</p>'+
+     '<div class="note"><b>Captures during the line</b><br>Black took '+game.captures[0]+' · White took '+game.captures[1]+'<br>Include these once in your totals.</div>'+
+     '<p class="hint">Use the slider to check exchanges. Return to the final board to submit.</p>')+
+     '<form autocomplete="off"><div class="point-inputs">'+
+     '<label>Black points:<input type="number" id="blackPoints" min="0" max="162" step="1" inputmode="numeric"></label>'+
+     '<label>White points:<input type="number" id="whitePoints" min="0" max="162" step="1" inputmode="numeric"></label></div>'+
+     '<label>Black’s lead in points<input required type="number" id="answer" min="-162" max="162" step="1" placeholder="0 for a draw"></label>'+
+     '<small id="leadHint">Enter both totals or just the lead. Use a negative lead for White.</small>'+
+     '<button class="primary" id="'+(forecast?'predict':'check')+'">'+(forecast?'Lock estimate & see final board':'Check my count')+'</button></form>';
+   const black=$('blackPoints'),white=$('whitePoints'),lead=$('answer'),hint=$('leadHint');
+   const manualHint=hint.textContent;
+   black.oninput=white.oninput=()=>{
+     const counting=black.value!==''||white.value!==''||black.validity.badInput||white.validity.badInput;
+     black.required=white.required=lead.readOnly=counting;
+     const complete=counting&&black.validity.valid&&white.validity.valid;
+     lead.value=complete?black.valueAsNumber-white.valueAsNumber:'';
+     lead.placeholder=counting?'Black − White':'0 for a draw';
+     hint.textContent=complete?'Black − White · '+margin(lead.valueAsNumber):
+       counting?'Enter both totals to calculate the lead. Clear both to enter it directly.':manualHint;
+   };
+   box.querySelector('form').onsubmit=e=>{
+     e.preventDefault();
+     const answer={lead:lead.valueAsNumber,points:lead.readOnly?[black.valueAsNumber,white.valueAsNumber]:null};
+     if(stage===1){estimate=answer;stage=2;}
+     else{
+       if(move!==game.moves.length)return;
+       stage=3;
+       const reference={lead:game.margin,points:boardCount(game)?.points??null};
+       saved.attempts.push({id:game.id,at:Date.now(),estimate,count:answer,reference});
+       saved.scores[game.id]={error:Math.abs(estimate.lead-game.margin),countError:Math.abs(answer.lead-game.margin)};
+       $('historySource').value='latest';
+       $('chartSort').value='';
+       save();progress();selectMetric(0);
+     }
+     task();draw(game.moves.length);
+   };
+   return;
+ }
+ const retry=games.findIndex((g,i)=>i>index&&missed(g));
+ const other=retry>=0?retry:games.findIndex((g,i)=>i!==index&&missed(g));
+ const nextIndex=reviewing?other:(index+1)%games.length;
+ const endSession=index%6===5&&!reviewing;
+ const batch=games.slice(index-5,index+1);
+ const summary=endSession?'<p class="hint">This session · '+batch.filter(score).length+'/6 studied · '+batch.filter(missed).length+' to review</p>':'';
+ box.innerHTML=tag+reviewBody(game,saved.attempts.at(-1),'overlay')+summary+'<button class="primary" id="advance">'+(reviewing?(other<0?'Return to study':'Next review'):index===107?'Back to first session':endSession?'Next session':'Next game')+' →</button>'+
+   '<button id="again" style="width:100%;margin-top:8px">Retry this game</button>';
+ if($('overlay'))$('overlay').onchange=()=>draw(game.moves.length);
+ $('again').onclick=()=>load(index,reviewing);
+ $('advance').onclick=()=>load(nextIndex<0?firstOpen(0,108):nextIndex,reviewing&&other>=0);
+}
+function coord(k){return k===-1?'Pass':'ABCDEFGHJ'[k%9]+(9-Math.floor(k/9));}
+function closeTrial(){
+ trial=null;
+ $('task').hidden=$('explore').hidden=false;
+ $('lab').hidden=true;
+}
+$('explore').onclick=()=>{
+ $('lab').hidden=false;
+ $('task').hidden=$('explore').hidden=true;
+ setTrial([],game.frames[move]);
+};
+$('back').onclick=()=>{closeTrial();draw(move);};
+$('resetLine').onclick=()=>{setTrial([],game.frames[move]);};
+$('undo').onclick=()=>changeLine(trial.line.slice(0,-1));
+$('pass').onclick=()=>play(-1);
+$('board').onclick=e=>{if(e.target.hasAttribute('data-k'))play(+e.target.dataset.k);};
+$('board').onkeydown=e=>{
+ if(e.target.hasAttribute('data-k')&&['Enter',' '].includes(e.key)){
+   e.preventDefault();play(+e.target.dataset.k);
+ }
+};
+function setTrial(line,frame){
+ trial={line,frame,options:[],pending:false};
+ const moves=line.map((k,i)=>((move+i)%2?'W ':'B ')+coord(k));
+ $('branch').textContent=(move?'SGF move '+move:'Setup')+(line.length?' → '+moves.join(' → '):' · No trial moves');
+ $('branch').scrollTop=$('branch').scrollHeight;
+ $('analysis').replaceChildren();
+ setBusy(false,'');
+ draw(move);
+}
+function setBusy(pending,message){
+ trial.pending=pending;
+ $('undo').disabled=pending||!trial.line.length;
+ $('resetLine').disabled=pending||!trial.line.length;
+ $('pass').disabled=pending||trial.line.at(-1)===-1;
+ $('analyze').disabled=pending;
+ $('analyze').textContent=pending?'Working…':(move+trial.line.length?'Analyze & compare last move':'Analyze position');
+ $('engineStatus').textContent=message;
+}
+async function requestStudy(action,line,success){
+ if(!trial||trial.pending)return;
+ const current=trial;
+ const started=Date.now();
+ const status=()=> 'Checking with KataGo… '+Math.floor((Date.now()-started)/1000)+' s elapsed. Cloud startup can take 90 seconds.';
+ setBusy(true,action==='analyze'?status():'');
+ const timer=action==='analyze'?setInterval(()=>{
+   if(current===trial)$('engineStatus').textContent=status();
+ },1000):null;
+ try{
+   const response=await fetch('/api/endgames/'+action,{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({id:game.id,ply:move,line})
+   });
+   if(current!==trial)return;
+   if(!response.ok&&response.status===404)throw new Error('Restart Mirror of Go to enable KataGo.');
+   const data=await response.json();
+   if(current!==trial)return;
+   if(data.error)throw new Error(data.error);
+   setBusy(false,'');success(data);
+ }catch(err){
+   if(current===trial)setBusy(false,err.message||'Connection failed. Try again.');
+ }finally{
+   clearInterval(timer);
+ }
+}
+function changeLine(line){
+ requestStudy('play',line,data=>setTrial(line,data.frame));
+}
+function play(k){changeLine([...trial.line,k]);}
+$('analyze').onclick=()=>requestStudy('analyze',trial.line,showAnalysis);
+function showAnalysis({before,options}){
+ trial.options=options;
+ const panel=$('analysis'),lead=options[0].lead;
+ panel.replaceChildren();
+ function add(tag,text,style=''){
+   const node=document.createElement(tag);
+   node.textContent=text;node.className=style;panel.append(node);
+   return node;
+ }
+ add('h2','Estimate · '+margin(lead));
+ if(before){
+   const last=trial.line.at(-1)??game.moves[move-1][1];
+   const black=(move+trial.line.length)%2===1;
+   const who=(black?'Black ':'White ')+coord(last);
+   const loss=(before.lead-lead)*(black?1:-1);
+   const verdict=last===before.point?' was KataGo’s first choice.':
+     (loss>0.05?' lost about '+loss.toFixed(1)+' pts. ':' showed no clear loss. ')+'KataGo preferred '+coord(before.point)+'.';
+   const reply=last===before.point?'':comparePlayed(before,last,options[0]);
+   add('p',who+verdict+' Before the move, the estimate was '+margin(before.lead)+'.'+reply,'note');
+ }
+ add('h3',$('turn').textContent+' · Click a move to play');
+ add('small','Hover and scroll up to go back or down to advance. Pin to keep the line visible.');
+ trial.pinned=null;
+ options.forEach((m,i)=>{
+   const row=add('div','','candidate');
+   const button=document.createElement('button'),pin=document.createElement('button');
+   const rank=document.createElement('b'),stats=document.createElement('span');
+   button.className='choice';rank.textContent=i+1;
+   stats.textContent=margin(m.lead)+(m.winrate!=null?' · '+pct(m.winrate):'')+' · '+m.visits.toLocaleString()+(m.visits===1?' visit':' visits');
+   button.append(rank,coord(m.point),stats);
+   button.onclick=()=>play(m.point);
+   pin.className='pin';pin.textContent='Pin';
+   pin.setAttribute('aria-label','Pin '+coord(m.point)+' continuation');
+   pin.onclick=()=>togglePin(i);
+   row.append(button,pin);
+   row.onpointerenter=e=>{if(e.pointerType!=='touch')preview(i);};
+   row.onpointerleave=restorePreview;
+   row.addEventListener('wheel',e=>wheelPreview(e,i),{passive:false});
+   button.onfocus=()=>preview(i);
+   button.onblur=restorePreview;
+ });
+ add('small','Win rate is for the player to move. Scores are estimates.');
+ draw(move);
+ restorePreview();
+}
+
+__PREVIEW_JS__
+__VALUE_JS__
+load(saved.index);
+renderTrends();
+</script>
+</html>
