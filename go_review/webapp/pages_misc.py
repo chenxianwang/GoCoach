@@ -3,6 +3,7 @@
 import re
 from urllib.parse import quote
 
+import appconfig
 import go_terms        # noqa: E402
 
 from .listing import list_reports
@@ -57,7 +58,7 @@ def summary_page(rel=None, embed=False):
 
 
 # ---------------------------------------------------------------------------
-# Review prompt setting (/prompt) — see and edit what DeepSeek is actually told
+# Setting (/prompt) — engine account and review prompt
 # ---------------------------------------------------------------------------
 
 def prompt_page(rel=None, embed=False):
@@ -90,12 +91,24 @@ def prompt_page(rel=None, embed=False):
 
     cfg = _safe_cfg()
     model = cfg.get("deepseek_model") or "deepseek-chat"
+    username, has_password = appconfig.ikatago_account(cfg)
+    password_hint = "Leave blank to keep current password" if has_password else "Enter password"
     head = ("" if embed else
             "<div class='hero'><a class='back' href='/'>&larr; Back to dashboard</a>"
-            "<h1>Review prompt setting</h1>"
-            "<p class='sub'>What DeepSeek is told before it reads your notes.</p></div>")
+            "<h1>Setting</h1></div>")
     body = (
         head + "<main>"
+        "<form method='post' class='card' id='ikaForm'>"
+        "<div class='card-h'><h2>iKataGo account</h2></div>"
+        "<div class='ikaFields'>"
+        "<label>Username<input id='ikaUser' autocomplete='username' spellcheck='false' "
+        f"required value='{_esc(username)}'></label>"
+        "<label>Password<input id='ikaPass' type='password' autocomplete='new-password' "
+        f"placeholder='{password_hint}' {'' if has_password else 'required'}></label>"
+        "</div><div class='pbar'>"
+        "<button class='pbtn' id='ikaSave' type='submit'>Save account</button>"
+        "<span class='pnote' role='status' id='ikaStatus'>Saved locally in config.json.</span>"
+        "</div></form>"
         "<section class='card'>"
         f"<div class='card-h'><h2>System prompt</h2>{badge}</div>"
         "<p class='hint'>These are the standing instructions sent with every "
@@ -127,7 +140,7 @@ def prompt_page(rel=None, embed=False):
         "</section>"
         f"<pre id='pDefault' hidden>{_esc(DEFAULT_SUMMARY_SYSTEM)}</pre>"
         "</main>" + PROMPT_JS)
-    return _page("Review prompt setting &middot; Mirror of Go", body, PROMPT_CSS)
+    return _page("Setting &middot; Mirror of Go", body, PROMPT_CSS)
 
 
 # ---------------------------------------------------------------------------

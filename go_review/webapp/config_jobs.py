@@ -2,7 +2,6 @@
 
 import os
 import sys
-import json
 import tempfile
 
 import pipeline       # noqa: E402
@@ -193,14 +192,6 @@ def set_default_config(**kv):
     WITHOUT round-tripping through the env-expanding loader — so ${ENV}
     placeholders (and any credentials) are preserved verbatim, never leaked."""
     import appconfig
-    path = appconfig.REAL_PATH
-    src = path if os.path.exists(path) else appconfig.EXAMPLE_PATH
-    try:
-        with open(src, "r", encoding="utf-8") as f:
-            raw = json.load(f)
-    except Exception:
-        raw = {}
-    raw.update({k: v for k, v in kv.items() if v is not None})
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(raw, f, ensure_ascii=False, indent=2)
+    with appconfig.edit_config() as raw:
+        raw.update({k: v for k, v in kv.items() if v is not None})
     return True

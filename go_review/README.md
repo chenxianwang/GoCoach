@@ -28,6 +28,11 @@ When it finishes, open:
 
 ## Settings (`config.json`)
 
+Open **⚙️ Setting → iKataGo account** to change your login. Leave Password
+blank to keep the current password. **Save account** stores edited values in
+`ikatago_credentials` in the local, gitignored `config.json`. The next engine
+session uses them in place of the corresponding environment variables.
+
 | key | meaning |
 |-----|---------|
 | `ikatago_command` | the exact command Lizzie uses to start ikatago (path + your username/password). Already filled in from your Lizzie config. |
@@ -169,7 +174,7 @@ to an AI at the end of a project and asking for a comprehensive summary.
 
 ### Changing the prompt
 
-**⚙️ Review prompt setting** in the sidebar shows the system prompt behind that
+**⚙️ Setting** in the sidebar shows the system prompt behind that
 diagnosis and lets you edit it — ask for shorter summaries, a different tone, more
 attention to a phase you're working on. The same page previews the report data
 that gets sent with it, for any report you pick, so you can see exactly what the

@@ -80,7 +80,7 @@ new session — read it first.
     `_analysis_module_html`, `_page`.
   - `webapp/compare.py` — `compare_page`, `_report_metrics`.
   - `webapp/pages_misc.py` — `summary_page`, `terms_page` (`/terms`),
-    `prompt_page` (`/prompt`, sidebar **Review prompt setting**).
+    `prompt_page` (`/prompt`, sidebar **Setting**).
   - `webapp/static_export.py` — `write_static_index` / `build_static_index` (the
     offline `index.html` viewer).
   - `webapp/report_serve.py` — `render_report` (`/r/<rel>`).
@@ -165,7 +165,7 @@ new session — read it first.
   originally-uploaded skill. **No longer used for the summary** (it moved to a
   data-driven prompt), kept for reference.
   `prompts/review_summary_system.md` — written only when you edit the prompt on
-  the **Review prompt setting** page; absent means "use the built-in default".
+  the **Setting** page; absent means "use the built-in default".
 - `tests/test_parsing.py`, `demo/`, `README.md`, `LICENSE`, `.gitignore`.
 
 ## Reports & per-report data
@@ -315,7 +315,8 @@ that plus which config keys to refill.
   worst-moves table) into a **data-driven, concise** diagnosis. Categories **emerge from
   the notes** (the model names them itself — no fixed taxonomy). **No batch / cumulative /
   cross-batch / comparison framing** (removed per user). Cached to `review_summary.md`.
-- **Review prompt setting** (`prompt_page`, `/prompt`, sidebar): the system prompt
+- **Setting** (`prompt_page`, `/prompt`, sidebar): iKataGo account fields
+  (`POST /api/ikatago`, blank password keeps the current one) and the system prompt
   in an editable textarea with **Save prompt** / **Restore built-in default**, a
   badge showing whether it is customised, and unsaved-changes tracking (plus a
   `beforeunload` guard). `POST /api/prompt` takes `{prompt}` or `{reset:true}`;

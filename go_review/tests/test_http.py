@@ -69,3 +69,47 @@ def test_safe_api_get_still_works():
         status, body = request("GET", "/api/reports", {})
     assert status == 200
     assert json.loads(body) == {"reports": []}
+
+
+def test_account_changes_survive_analysis_and_keep_secrets_local(tmp_path, monkeypatch):
+    import shlex
+    import appconfig
+    import pipeline
+
+    path = tmp_path / "config.json"
+    monkeypatch.setattr(appconfig, "REAL_PATH", str(path))
+    path.write_text(json.dumps({
+        "ikatago_command": "'/test path/ikatago' --platform all --username old --password 'old secret'",
+        "deepseek_api_key": "${TEST_KEY}",
+    }))
+    monkeypatch.setenv("TEST_KEY", "private key")
+    username = "user's <name>"
+    password = "a 'secret' $TEST_KEY & \"b\""
+    for name, new_password, expected in [(username, password, password), ("next", "", password)]:
+        status, body = request("POST", "/api/ikatago", {}, {
+            "username": name, "password": new_password})
+        assert status == 200 and json.loads(body) == {"ok": True}
+        cfg = pipeline.update_config(num_games=3)
+        assert shlex.split(cfg["ikatago_command"]) == [
+            "/test path/ikatago", "--platform", "all", "--username", name, "--password", expected]
+        assert json.loads(path.read_text())["deepseek_api_key"] == "${TEST_KEY}"
+        with patch("webapp.pages_misc.list_reports", return_value=[]):
+            status, page = request("GET", "/prompt?embed=1", {})
+        assert status == 200 and "secret" not in page and "private key" not in page
+        assert "type='password'" in page and "Save prompt" in page
+        assert ("user&#x27;s &lt;name&gt;" if name == username else "value='next'") in page
+
+
+def test_account_default_config_and_environment(tmp_path, monkeypatch):
+    import appconfig
+    import shlex
+
+    path = tmp_path / "config.json"
+    monkeypatch.setattr(appconfig, "REAL_PATH", str(path))
+    monkeypatch.delenv("IKATAGO_PASSWORD", raising=False)
+    assert request("POST", "/api/ikatago", {}, {"username": "new"})[0] == 400
+    assert not path.exists()
+    monkeypatch.setenv("IKATAGO_PASSWORD", "from env 'with spaces'")
+    assert request("POST", "/api/ikatago", {}, {"username": "new"})[0] == 200
+    assert "from env" not in path.read_text()
+    assert shlex.split(appconfig.load_config()["ikatago_command"])[-1] == "from env 'with spaces'"

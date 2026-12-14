@@ -718,6 +718,11 @@ SUMMARY_JS = r"""
 
 
 PROMPT_CSS = r"""
+.ikaFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.ikaFields label{font-size:13px;font-weight:700}
+.ikaFields input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;
+  color:var(--ink);background:#fff;border:1px solid var(--amber-line);border-radius:8px;font-size:14px}
+.ikaFields input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .pstate{display:inline-flex;align-items:center;gap:6px;font-size:12px;
   font-weight:700;border-radius:20px;padding:3px 11px;border:1px solid}
 .pstate.def{color:var(--ink-soft);background:var(--line-soft);
@@ -760,6 +765,41 @@ PROMPT_JS = r"""
   var badge=document.getElementById('pBadge'), rep=document.getElementById('pRep');
   var DEFAULT=document.getElementById('pDefault').textContent;
   var saved=ta.value;
+  var account=document.getElementById('ikaForm'), user=document.getElementById('ikaUser');
+  var password=document.getElementById('ikaPass'), submit=document.getElementById('ikaSave');
+  var status=document.getElementById('ikaStatus');
+  function accountDirty(){ return user.value!==user.defaultValue || password.value!==''; }
+  function syncAccount(){
+    submit.disabled=!accountDirty() || !user.value.trim();
+    status.className='pnote';
+    status.textContent=accountDirty()?'Unsaved changes.':'Stored locally in config.json.';
+  }
+  account.addEventListener('input',syncAccount);
+  syncAccount();
+  account.onsubmit=async function(event){
+    event.preventDefault();
+    user.disabled=password.disabled=submit.disabled=true;
+    status.textContent='Saving…';
+    try {
+      var response=await fetch('/api/ikatago',{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({username:user.value.trim(),password:password.value})});
+      var result=await response.json();
+      if(!response.ok || !result.ok) throw new Error(result.error || 'Could not save account.');
+      user.defaultValue=user.value=user.value.trim();
+      password.value='';
+      password.required=false;
+      password.placeholder='Leave blank to keep current password';
+      status.className='pnote ok';
+      status.textContent='Saved. The next engine session will use this account.';
+    } catch(error){
+      status.className='pnote warn';
+      status.textContent=error.message;
+      submit.disabled=false;
+    } finally {
+      user.disabled=password.disabled=false;
+    }
+  };
 
   function say(msg, cls){ stat.className='pnote '+(cls||''); stat.textContent=msg||''; }
   function dirty(){ return ta.value !== saved; }
@@ -799,7 +839,7 @@ PROMPT_JS = r"""
     window.location.href=u.toString();
   };
   window.addEventListener('beforeunload', function(e){
-    if(dirty()){ e.preventDefault(); e.returnValue=''; }
+    if(dirty() || accountDirty()){ e.preventDefault(); e.returnValue=''; }
   });
 })();
 </script>

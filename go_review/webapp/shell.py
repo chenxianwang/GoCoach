@@ -71,7 +71,7 @@ def dashboard_page():
         "<button class='newbtn2' id='btn-game-trends'>&#8599; All-game trends &middot; points lost / blunders</button>"
         "<button class='newbtn2' id='btn-tsumego'>&#129504; Skill Test &middot; 101weiqi diagnostics</button>"
         "<button class='newbtn2' id='btn-terms'>&#128214; Go terms &middot; Chinese to English</button>"
-        "<button class='newbtn2' id='btn-prompt'>&#9881;&#65039; Review prompt setting</button>"
+        "<button class='newbtn2' id='btn-prompt'>&#9881;&#65039; Setting</button>"
         "<button class='newbtn2' id='btn-ratings'>&#8599; Games and Ratings Review</button>"
         "<div class='lh' id='lh'>Analysed reports</div>"
         "<div class='list' id='replist'></div>"

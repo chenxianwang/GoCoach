@@ -20,7 +20,6 @@ settings from config.json.
 import os
 import re
 import sys
-import json
 import time
 import glob
 import importlib
@@ -29,7 +28,6 @@ from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(HERE)
 DOWNLOADER_DIR = os.path.join(REPO_ROOT, "My games")
-CONFIG_PATH = os.path.join(HERE, "config.json")
 
 # Make analyze / report / sgfparse importable (they live in HERE)
 if HERE not in sys.path:
@@ -206,25 +204,25 @@ def update_config(games_dir=None, user_name=None, num_games=None,
                   max_visits=None, max_time=None, mistake_th=None,
                   blunder_th=None, output_dir=None, log=None):
     """Update only the fields given, leaving ikatago_command and the rest as-is."""
+    import appconfig
+    with appconfig.edit_config() as cfg:
+        if games_dir is not None:
+            cfg["games_dirs"] = [games_dir]
+        if user_name:
+            cfg["user_names"] = [user_name]
+        if num_games is not None:
+            cfg["num_games"] = int(num_games)
+        if max_visits is not None:
+            cfg["max_visits"] = int(max_visits)
+        if max_time is not None:
+            cfg["max_time_per_move"] = float(max_time)
+        if mistake_th is not None:
+            cfg["mistake_threshold"] = float(mistake_th)
+        if blunder_th is not None:
+            cfg["blunder_threshold"] = float(blunder_th)
+        if output_dir is not None:
+            cfg["output_dir"] = output_dir
     cfg = load_config()
-    if games_dir is not None:
-        cfg["games_dirs"] = [games_dir]
-    if user_name:
-        cfg["user_names"] = [user_name]
-    if num_games is not None:
-        cfg["num_games"] = int(num_games)
-    if max_visits is not None:
-        cfg["max_visits"] = int(max_visits)
-    if max_time is not None:
-        cfg["max_time_per_move"] = float(max_time)
-    if mistake_th is not None:
-        cfg["mistake_threshold"] = float(mistake_th)
-    if blunder_th is not None:
-        cfg["blunder_threshold"] = float(blunder_th)
-    if output_dir is not None:
-        cfg["output_dir"] = output_dir
-    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, ensure_ascii=False, indent=2)
     _log(f"config.json updated (user_names={cfg.get('user_names')}, "
          f"num_games={cfg.get('num_games')}, max_visits={cfg.get('max_visits')})", log)
     return cfg

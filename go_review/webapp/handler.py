@@ -6,6 +6,7 @@ import datetime
 from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler
 
+import appconfig
 import import_lizzie    # noqa: E402
 
 from .jobs import JOBS
@@ -224,6 +225,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         u = urlparse(self.path)
         path = u.path
+        if path == "/api/ikatago":
+            body = self._read_json()
+            try:
+                appconfig.save_ikatago(body["username"], body.get("password", ""))
+            except (KeyError, ValueError, TypeError, OSError, AttributeError):
+                self._json(400, {"error": "Could not save. Check the account fields and config.json."})
+                return
+            self._json(200, {"ok": True})
+            return
         if path == "/api/analyze":
             body = self._read_json()
             jid, err = JOBS.start(lambda job: do_analyze(job, body))
